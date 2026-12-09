@@ -2,7 +2,7 @@
 <html lang="pt-PT">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>Linha de Fogo</title>
 <style>
 * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -74,6 +74,22 @@ kbd { background: #0e131a; border: 1px solid #36465a; padding: 1px 7px; border-r
 #fps { position: absolute; left: 14px; top: 224px; font-size: 12px; color: #6dff9c; }
 .dano { position: absolute; font-weight: 700; font-size: 18px; transform: translate(-50%,-50%); }
 #placar { position: fixed; z-index: 15; left: 50%; top: 8%; transform: translateX(-50%); width: min(520px, 94vw); max-height: 88vh; overflow-y: auto; font-size: 13px; background: rgba(15,20,27,.94); border-top: 3px solid #ff8a2a; padding: 16px; }
+
+/* ---- telemóvel ---- */
+body.toque { -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; overscroll-behavior: none; }
+body.toque #slots, body.toque #semRato { display: none !important; }
+#toque { position: fixed; inset: 0; z-index: 12; touch-action: none; }
+.tb { position: absolute; border-radius: 50%; background: rgba(20,28,38,.5); border: 2px solid rgba(255,255,255,.35); color: #fff; font: 700 10px sans-serif; letter-spacing: .5px; display: flex; align-items: center; justify-content: center; text-transform: uppercase; text-align: center; user-select: none; -webkit-user-select: none; }
+.tb.on { background: rgba(255,138,42,.75); border-color: #ffd1a3; }
+#joyBase, #joyPino { position: absolute; border-radius: 50%; transform: translate(-50%, -50%); display: none; pointer-events: none; }
+#joyBase { width: 110px; height: 110px; border: 2px solid rgba(255,255,255,.35); background: rgba(20,28,38,.3); }
+#joyPino { width: 46px; height: 46px; background: rgba(255,255,255,.45); }
+#editor { position: fixed; inset: 0; z-index: 50; background: rgba(8,11,15,.93); touch-action: none; }
+#edBarra { position: absolute; left: 8px; top: 8px; width: min(260px, 62vw); background: #151b23; border: 1px solid #2b3643; border-top: 3px solid #ff8a2a; padding: 10px; font-size: 12px; z-index: 3; }
+#edBarra p { margin: 4px 0 8px; color: #8fa0b3; } #edBarra label { display: block; margin-bottom: 6px; } #edBarra input { width: 100%; }
+#edBarra .botoes button { padding: 8px 10px; font-size: 12px; }
+#edArea .tb { touch-action: none; cursor: grab; } #edArea .tb.sel { outline: 3px solid #6dff9c; }
+#rodar { position: fixed; inset: 0; z-index: 40; background: #0b0e12; display: flex; align-items: center; justify-content: center; text-align: center; padding: 30px; font-size: 20px; font-weight: 700; }
 </style>
 </head>
 <body>
@@ -108,6 +124,29 @@ kbd { background: #0e131a; border: 1px solid #36465a; padding: 1px 7px; border-r
   <div id="lojaItens"></div>
   <div class="botoes"><button class="principal" id="lojaFechar">Fechar (B)</button><button id="lojaJa">Começar a ronda já (Enter)</button></div>
 </div></div>
+
+<div id="toque" class="oculto">
+  <div id="joyBase"></div><div id="joyPino"></div>
+  <div class="tb" data-a="fogo">Fogo</div>
+  <div class="tb" data-a="pulo">Salto</div>
+  <div class="tb" data-a="mira">Mira</div>
+  <div class="tb" data-a="agachar">Agach.</div>
+  <div class="tb" data-a="usar">Usar</div>
+  <div class="tb" data-a="recarga">Recarr.</div>
+  <div class="tb" data-a="arma">Arma</div>
+  <div class="tb" data-a="loja">Loja</div>
+  <div class="tb" data-a="placar">Tab</div>
+  <div class="tb" data-a="largar">C4</div>
+  <div class="tb" data-a="pausa">II</div>
+</div>
+<div id="editor" class="oculto">
+  <div id="edBarra"><b>Editar botões</b><p id="edInfo">Arrasta um botão para o mover. Toca num para o escolher e muda-lhe o tamanho.</p>
+    <label>Tamanho do botão: <b id="edTamV">100%</b><input type="range" id="edTam" min="50" max="220" value="100"></label>
+    <label>Opacidade de todos: <b id="edOpV">100%</b><input type="range" id="edOp" min="20" max="100" value="100"></label>
+    <div class="botoes"><button id="edRepor">Repor</button><button class="principal" id="edFim">Pronto</button></div></div>
+  <div id="edArea"></div>
+</div>
+<div id="rodar" class="oculto">Roda o telemóvel para a horizontal para jogar</div>
 
 <div id="menu" class="ecra"><div class="painel">
   <h1>Linha de Fogo</h1>
@@ -157,7 +196,7 @@ const acaso = (a, b) => a + Math.random() * (b - a);
 
 // ---------- MÓDULO: Opções (guardadas no navegador) ----------
 const Opcoes = (() => {
-  const base = { som: true, musica: 60, efeitos: 100, sens: 100, fov: 80, sombras: true, particulas: true, tremor: true, numeros: true, fps: false, resolucao: 100 };
+  const base = { som: true, musica: 60, efeitos: 100, sens: 100, fov: 80, sombras: true, particulas: true, tremor: true, numeros: true, fps: false, resolucao: 100, botoes: {}, opBotoes: 100, tamBotoes: 100 };
   let v = { ...base };
   try { Object.assign(v, JSON.parse(localStorage.getItem("linhafogo_opcoes") || "{}")); } catch (e) {}
   return { v, guardar() { try { localStorage.setItem("linhafogo_opcoes", JSON.stringify(v)); } catch (e) {} } };
@@ -1809,7 +1848,10 @@ const UI = (() => {
       tecla("1 2 3 4 / roda", "Principal, pistola, faca, granadas (4 outra vez muda de granada)") + tecla("Q", "Arma anterior") +
       tecla("Espaço", "Saltar (sobe caixotes baixos)") + tecla("Shift", "Andar devagar, sem ruído de passos") + tecla("Ctrl ou C", "Agachar (C evita fechar o separador com Ctrl+W)") +
       tecla("R", "Recarregar") + tecla("E (manter)", "Plantar (3,2 s) ou desarmar a C4 (10 s, 5 s com kit)") + tecla("G", "Largar a C4") + tecla("B", "Loja (na fase de compra; no treino a qualquer momento)") + tecla("Enter", "Começar a ronda sem esperar") + tecla("Tab", "Pontuação") + tecla("Esc", "Pausa") +
-      "</table><p class='sub' style='margin-top:10px'>Requer teclado e rato. Comando de jogo e ecrã tátil não são suportados.</p>",
+      "</table><p class='sub' style='margin-top:10px'>No telemóvel os botões aparecem no ecrã (ver o separador Botões de toque). Comando de jogo não é suportado.</p>",
+    "Botões de toque": () => "<p class='sub'>Para jogar no telemóvel ou tablet. Escolhe onde ficam os botões, o tamanho e a transparência.</p>" +
+      deslizador("Opacidade dos botões", "opBotoes", 20, 100, "%") + deslizador("Tamanho geral", "tamBotoes", 60, 160, "%") +
+      "<div class='botoes'><button class='principal' data-ed='1'>Editar posição e tamanho</button><button data-ed='repor'>Repor tudo</button></div>",
     "Gráficos": () => deslizador("Campo de visão", "fov", 65, 105, "°") + deslizador("Resolução", "resolucao", 50, 100, "%") + interruptor("Sombras", "sombras") +
       interruptor("Partículas e rasto de bala", "particulas") + interruptor("Tremor de ecrã", "tremor") + interruptor("Números de dano", "numeros") + interruptor("Contador de FPS", "fps"),
     "Agradecimentos": () => "<table><tr><th>Recurso</th><th>Autor</th></tr><tr><td>Three.js (biblioteca 3D, licença MIT)</td><td>Autores do Three.js</td></tr><tr><td>Ultimate Gun Pack (armas e faca), CC0</td><td>Quaternius</td></tr><tr><td>Robô androide (modelo e textura)</td><td>Autor não indicado</td></tr><tr><td>Cenário, texturas do mapa, sons e música</td><td>Gerados por código neste jogo</td></tr></table>"
@@ -1822,10 +1864,12 @@ const UI = (() => {
   $("conteudoAba").addEventListener("input", e => {
     const k = e.target.dataset.op; if (!k) return;
     Opcoes.v[k] = +e.target.value; $("val_" + k).textContent = e.target.value + e.target.dataset.un;
-    Jogo.aplicarOpcoes();
+    Jogo.aplicarOpcoes(); if (k === "opBotoes" || k === "tamBotoes") Toque.aplicarLayout();
   });
   $("conteudoAba").addEventListener("change", e => { if (e.target.dataset.op) { Opcoes.guardar(); if (e.target.dataset.op === "efeitos") Som.tiro(); } });
   $("conteudoAba").addEventListener("click", e => {
+    if (e.target.dataset.ed === "1") { Toque.editar(); return; }
+    if (e.target.dataset.ed === "repor") { Toque.repor(); desenharAba(); return; }
     const k = e.target.dataset.bt; if (!k) return;
     e.preventDefault(); Opcoes.v[k] = !Opcoes.v[k]; Opcoes.guardar(); Jogo.aplicarOpcoes(); desenharAba();
   });
@@ -1836,6 +1880,7 @@ const UI = (() => {
   return { ecra, acerto, atualizar, placar, faixa, levarDano, abate, tabela,
     limparPartida() { faixaT = vermelho = 0; origemDano = null; for (const id of ["faixa", "barra", "c4hud", "marcadorEq"]) $(id).classList.add("oculto"); $("vermelho").style.opacity = $("direcao").style.opacity = 0; $("tempo").style.color = $("vida").style.color = ""; for (const id of ["cxMunicao", "mira", "ponto", "slots"]) $(id).style.visibility = ""; cego = 0; },
     cegar(t) { cego = Math.max(cego, t); },
+    refrescar() { desenharAba(); },
     reiniciar() { abates = cabecas = 0; $("abates").innerHTML = ""; numeros.splice(0).forEach(n => n.d.remove()); } };
 })();
 
@@ -1859,7 +1904,7 @@ const Jogo = (() => {
   }
   document.addEventListener("pointerlockerror", () => marcarBloqueio(true));
   document.addEventListener("mouseout", e => { if (!e.relatedTarget) ratoX = null; });
-  J.continuar = () => { Som.iniciar(); J.estado = "jogo"; UI.ecra(null); $("hud").classList.remove("oculto"); capturarRato(); };
+  J.continuar = () => { Som.iniciar(); J.estado = "jogo"; UI.ecra(null); $("hud").classList.remove("oculto"); if (Toque.ativo) Toque.entrar(); else capturarRato(); };
   const descMapa = () => { $("mapaDesc").textContent = Mapa.INFO[$("selMapa").value].desc; };
   $("selMapa").onchange = descMapa; descMapa();
   J.comecar = () => {
@@ -1880,7 +1925,7 @@ const Jogo = (() => {
   $("btFimNovo").onclick = J.comecar; $("btFimMenu").onclick = paraMenu;
   J.paraLoja = () => { J.estado = "loja"; largarTudo(); if (document.pointerLockElement) document.exitPointerLock(); };
   // ao fechar a loja pede o rato de volta; se o navegador recusar, basta clicar no jogo
-  J.daLoja = () => { J.estado = "jogo"; try { const p = $("cena").requestPointerLock(); if (p && p.catch) p.catch(() => {}); } catch (e) {} };
+  J.daLoja = () => { J.estado = "jogo"; if (Toque.ativo) return; try { const p = $("cena").requestPointerLock(); if (p && p.catch) p.catch(() => {}); } catch (e) {} };
   J.pausar = () => { if (J.estado !== "jogo") return; J.estado = "pausa"; largarTudo(); UI.placar(false); UI.ecra("pausa"); if (document.pointerLockElement) document.exitPointerLock(); };
   $("btJogar").onclick = J.comecar;
   $("btContinuar").onclick = J.continuar;
@@ -1985,6 +2030,154 @@ const Jogo = (() => {
   J.iniciar = () => { aplicarOpcoes(); requestAnimationFrame(ciclo); };
   return J;
 })();
+// ---------- MÓDULO: Controlos de toque (telemóvel e tablet) ----------
+// Joystick à esquerda, arrastar à direita para olhar, botões para as restantes ações.
+const Toque = (() => {
+  // posição (fração do ecrã), tamanho base em px, texto e se tem cantos quadrados
+  const DEF = { fogo: [.929, .674, 80], pulo: [.934, .463, 56], mira: [.829, .674, 56], agachar: [.829, .5, 56], usar: [.737, .584, 60],
+    recarga: [.741, .784, 52], arma: [.661, .689, 52], loja: [.661, .526, 52], placar: [.398, .074, 40, 1], largar: [.339, .074, 40, 1], pausa: [.593, .074, 40, 1] };
+  const lay = id => { const o = Opcoes.v.botoes[id] || {}, d = DEF[id]; return { x: o.x !== undefined ? o.x : d[0], y: o.y !== undefined ? o.y : d[1], s: o.s !== undefined ? o.s : 1 }; };
+  function aplicarLayout() {
+    document.querySelectorAll(".tb").forEach(b => {
+      const d = DEF[b.dataset.a]; if (!d) return;
+      const l = lay(b.dataset.a), px = Math.round(d[2] * l.s * Opcoes.v.tamBotoes / 100);
+      Object.assign(b.style, { left: l.x * 100 + "%", top: l.y * 100 + "%", width: px + "px", height: px + "px", fontSize: Math.max(8, Math.round(px * 0.19)) + "px", transform: "translate(-50%,-50%)", opacity: Opcoes.v.opBotoes / 100, borderRadius: d[3] ? "8px" : "50%" });
+    });
+  }
+  const T = { ativo: matchMedia("(pointer: coarse)").matches || /[?&]toque/.test(location.search) };
+  const e = { w: false, a: false, s: false, d: false, fogo: false, mira: false, pulo: false, agachar: false, usar: false };
+  const toques = new Map();
+  let placar = false, joy = null;
+  const raioJoy = 55;
+  function ativar() {
+    if (document.body.classList.contains("toque")) return;
+    T.ativo = true; document.body.classList.add("toque");
+    // primeira vez no telemóvel: gráficos mais leves
+    let guardado = false; try { guardado = !!localStorage.getItem("linhafogo_opcoes"); } catch (x) {}
+    if (!guardado) { Opcoes.v.resolucao = 70; Opcoes.v.sombras = false; Opcoes.v.particulas = false; Opcoes.guardar(); Jogo.aplicarOpcoes(); }
+  }
+  if (T.ativo) ativar();
+  T.aplicarLayout = aplicarLayout;
+  // ---- editor da posição e do tamanho dos botões ----
+  let sel = "fogo", arrasto = null;
+  const area = $("edArea");
+  function marcar() {
+    area.querySelectorAll(".tb").forEach(b => b.classList.toggle("sel", b.dataset.a === sel));
+    const s = Math.round(lay(sel).s * 100); $("edTam").value = s; $("edTamV").textContent = s + "%";
+    $("edOp").value = Opcoes.v.opBotoes; $("edOpV").textContent = Opcoes.v.opBotoes + "%";
+  }
+  T.editar = () => {
+    area.innerHTML = "";
+    document.querySelectorAll("#toque .tb").forEach(b => { const c = b.cloneNode(true); c.classList.remove("on"); area.appendChild(c); });
+    $("edInfo").textContent = innerHeight > innerWidth ? "Roda o telemóvel para a horizontal para veres o ecrã como no jogo." : "Arrasta um botão para o mover. Toca num para o escolher e muda-lhe o tamanho.";
+    $("editor").classList.remove("oculto"); aplicarLayout(); marcar();
+  };
+  T.repor = () => { Opcoes.v.botoes = {}; Opcoes.v.opBotoes = 100; Opcoes.v.tamBotoes = 100; Opcoes.guardar(); aplicarLayout(); if ($("editor").classList.contains("oculto") === false) marcar(); };
+  area.addEventListener("pointerdown", ev => {
+    const b = ev.target.closest(".tb"); if (!b) return;
+    ev.preventDefault(); sel = b.dataset.a; marcar();
+    const r = b.getBoundingClientRect(); arrasto = { dx: r.left + r.width / 2 - ev.clientX, dy: r.top + r.height / 2 - ev.clientY };
+    try { b.setPointerCapture(ev.pointerId); } catch (x) {}
+  });
+  area.addEventListener("pointermove", ev => {
+    if (!arrasto) return;
+    const o = Opcoes.v.botoes[sel] || (Opcoes.v.botoes[sel] = {});
+    o.x = limitar((ev.clientX + arrasto.dx) / innerWidth, 0.03, 0.97); o.y = limitar((ev.clientY + arrasto.dy) / innerHeight, 0.05, 0.95); aplicarLayout();
+  });
+  const soltar = () => { if (arrasto) { arrasto = null; Opcoes.guardar(); } };
+  area.addEventListener("pointerup", soltar); area.addEventListener("pointercancel", soltar);
+  $("edTam").oninput = () => { const o = Opcoes.v.botoes[sel] || (Opcoes.v.botoes[sel] = {}); o.s = +$("edTam").value / 100; $("edTamV").textContent = $("edTam").value + "%"; aplicarLayout(); };
+  $("edOp").oninput = () => { Opcoes.v.opBotoes = +$("edOp").value; $("edOpV").textContent = $("edOp").value + "%"; aplicarLayout(); };
+  $("edTam").onchange = $("edOp").onchange = () => Opcoes.guardar();
+  $("edRepor").onclick = () => T.repor();
+  $("edFim").onclick = () => { $("editor").classList.add("oculto"); Opcoes.guardar(); UI.refrescar(); };
+  aplicarLayout();
+  // ecrã inteiro e horizontal (só funciona depois de um toque do jogador)
+  T.entrar = () => {
+    try { const f = document.documentElement.requestFullscreen; if (f && !document.fullscreenElement) f.call(document.documentElement).catch(() => {}); } catch (x) {}
+    try { if (screen.orientation && screen.orientation.lock) screen.orientation.lock("landscape").catch(() => {}); } catch (x) {}
+  };
+  function premir(acao, el, ligado) {
+    const vivo = !Partida.ativa || Partida.eu.vivo;
+    if (acao === "fogo") { if (ligado && !vivo) Partida.espectado++; e.fogo = ligado; }
+    else if (acao === "pulo") e.pulo = ligado;
+    else if (acao === "usar") e.usar = ligado;
+    else if (!ligado) return;
+    else if (acao === "mira") { e.mira = !e.mira; el.classList.toggle("on", e.mira); }
+    else if (acao === "agachar") { e.agachar = !e.agachar; el.classList.toggle("on", e.agachar); }
+    else if (acao === "recarga" && vivo) Armas.recarregar();
+    else if (acao === "arma" && vivo) Armas.rodar(1);
+    else if (acao === "loja") Loja.abrir();
+    else if (acao === "placar") { placar = !placar; UI.placar(placar); el.classList.toggle("on", placar); }
+    else if (acao === "pausa") Jogo.pausar();
+    else if (acao === "largar") Partida.largarC4();
+    if (acao === "fogo" || acao === "pulo" || acao === "usar") el.classList.toggle("on", ligado);
+  }
+  const sobre = t => { const o = document.elementFromPoint(t.clientX, t.clientY); return o && o.closest ? o.closest(".tb") : null; };
+  function mostrarJoy(ox, oy, px, py) {
+    const b = $("joyBase"), p = $("joyPino");
+    b.style.display = p.style.display = ox === null ? "none" : "block";
+    if (ox !== null) { b.style.left = ox + "px"; b.style.top = oy + "px"; p.style.left = px + "px"; p.style.top = py + "px"; }
+  }
+  const alvo = $("toque");
+  alvo.addEventListener("touchstart", ev => {
+    ev.preventDefault();
+    for (const t of ev.changedTouches) {
+      const el = sobre(t);
+      if (el) { toques.set(t.identifier, { tipo: "botao", el, acao: el.dataset.a, x: t.clientX, y: t.clientY }); premir(el.dataset.a, el, true); }
+      else if (!joy && t.clientX < innerWidth * 0.45) { joy = t.identifier; toques.set(t.identifier, { tipo: "joy", ox: t.clientX, oy: t.clientY }); mostrarJoy(t.clientX, t.clientY, t.clientX, t.clientY); }
+      else toques.set(t.identifier, { tipo: "olhar", x: t.clientX, y: t.clientY });
+    }
+  }, { passive: false });
+  alvo.addEventListener("touchmove", ev => {
+    ev.preventDefault();
+    for (const t of ev.changedTouches) {
+      const r = toques.get(t.identifier); if (!r) continue;
+      if (r.tipo === "joy") {
+        let dx = t.clientX - r.ox, dy = t.clientY - r.oy; const m = Math.hypot(dx, dy);
+        if (m > raioJoy) { dx *= raioJoy / m; dy *= raioJoy / m; }
+        const nx = dx / raioJoy, ny = dy / raioJoy;
+        e.w = ny < -0.35; e.s = ny > 0.35; e.a = nx < -0.35; e.d = nx > 0.35;
+        mostrarJoy(r.ox, r.oy, r.ox + dx, r.oy + dy);
+      } else if (r.tipo === "olhar" || (r.tipo === "botao" && r.acao === "fogo")) {
+        // arrastar a olhar; o botão de fogo também permite olhar enquanto se dispara
+        const s = 0.0042 * Opcoes.v.sens / 100 * (1 - Armas.mira * (1 - (Armas.def().zoom || 55) / Opcoes.v.fov));
+        Jogador.yaw -= (t.clientX - r.x) * s; Jogador.pitch = limitar(Jogador.pitch - (t.clientY - r.y) * s, -1.55, 1.55);
+        r.x = t.clientX; r.y = t.clientY;
+      }
+    }
+  }, { passive: false });
+  const fim = ev => {
+    ev.preventDefault();
+    for (const t of ev.changedTouches) {
+      const r = toques.get(t.identifier); if (!r) continue;
+      if (r.tipo === "joy") { joy = null; e.w = e.a = e.s = e.d = false; mostrarJoy(null); }
+      else if (r.tipo === "botao") premir(r.acao, r.el, false);
+      toques.delete(t.identifier);
+    }
+  };
+  alvo.addEventListener("touchend", fim, { passive: false });
+  alvo.addEventListener("touchcancel", fim, { passive: false });
+  // primeiro toque num aparelho que não se anunciou como tátil
+  addEventListener("touchstart", () => ativar(), { once: true, passive: true });
+  function limpar() {
+    for (const k of Object.keys(e)) e[k] = false;
+    toques.clear(); joy = null; mostrarJoy(null); placar = false;
+    document.querySelectorAll(".tb.on").forEach(b => b.classList.remove("on"));
+  }
+  function laco() {
+    requestAnimationFrame(laco);
+    const jogar = T.ativo && Jogo.estado === "jogo", vertical = innerHeight > innerWidth;
+    $("toque").classList.toggle("oculto", !jogar);
+    $("rodar").classList.toggle("oculto", !(T.ativo && vertical && Jogo.estado !== "menu"));
+    if (!jogar) { if (toques.size || e.fogo || e.mira || e.agachar) limpar(); return; }
+    const k = Jogo.teclas; k.KeyW = e.w; k.KeyS = e.s; k.KeyA = e.a; k.KeyD = e.d; k.Space = e.pulo; k.ControlLeft = e.agachar; k.KeyE = e.usar;
+    Jogo.gatilho = e.fogo; Jogo.mira = e.mira;
+  }
+  requestAnimationFrame(laco);
+  return T;
+})();
+
 Jogo.iniciar();
 </script>
 </body>
