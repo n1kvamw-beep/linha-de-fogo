@@ -2436,7 +2436,7 @@ const Rede = (() => {
       return Promise.resolve();
     }
     if (!window.supabase) return Promise.reject(new Error("biblioteca de rede em falta"));
-    cliente = window.supabase.createClient(SUPA_URL, SUPA_CHAVE, { realtime: { params: { eventsPerSecond: 40 } } });
+    cliente = window.supabase.createClient(SUPA_URL, SUPA_CHAVE, { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false }, realtime: { params: { eventsPerSecond: 40 } } });
     canal = cliente.channel("lf-" + codigo, { config: { broadcast: { self: false, ack: false } } });
     canal.on("broadcast", { event: "m" }, ({ payload }) => receber(payload));
     enviarBruto = m => canal.send({ type: "broadcast", event: "m", payload: m });
