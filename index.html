@@ -153,7 +153,7 @@ body.toque #slots, body.toque #semRato { display: none !important; }
   <h1>Linha de Fogo</h1>
   <p class="sub">FPS tático 5 contra 5</p>
   <label class="campo">Modo<select id="selModo"><option value="comp">Competitivo (bomba)</option><option value="treino">Treino</option></select></label>
-  <label class="campo">Mapa<select id="selMapa"><option value="armazem">Armazém Industrial</option><option value="cidade">Cidade Deserta</option><option value="base">Base Militar</option></select></label>
+  <label class="campo">Mapa<select id="selMapa"><option value="armazem">Armazém Industrial</option><option value="cidade">Cidade Deserta</option><option value="base">Base Militar</option><option value="deserto">Deserto de Fogo</option></select></label>
   <p id="mapaDesc" style="font-size:12px;color:#8fa0b3;margin:-4px 0 10px"></p>
   <label class="campo">Equipa<select id="selEquipa"><option value="A">Atacantes</option><option value="B">Defensores</option></select></label>
   <label class="campo">Dificuldade<select id="selNivel"><option value="facil">Fácil</option><option value="medio" selected>Médio</option><option value="dificil">Difícil</option></select></label>
@@ -274,7 +274,7 @@ const Som = (() => {
   function ambiente() {
     if (!ctx) return;
     if (amb) { try { amb.stop(); } catch (e) {} amb = null; }
-    const c = { armazem: [200, "lowpass", 0.05, 0.1], cidade: [650, "bandpass", 0.09, 0.15], base: [380, "bandpass", 0.08, 0.2] }[mapaId];
+    const c = { deserto: [600, "bandpass", 0.08, 0.14], armazem: [200, "lowpass", 0.05, 0.1], cidade: [650, "bandpass", 0.09, 0.15], base: [380, "bandpass", 0.08, 0.2] }[mapaId];
     const s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain(), l = ctx.createOscillator(), lg = ctx.createGain();
     s.buffer = ruido; s.loop = true; f.type = c[1]; f.frequency.value = c[0]; g.gain.value = c[2];
     l.frequency.value = c[3]; lg.gain.value = c[2] * 0.7; l.connect(lg); lg.connect(g.gain); l.start();
@@ -428,7 +428,129 @@ const Mapa = (() => {
   const objetos = [];     // tudo o que o mapa acrescentou à cena (para o limpar ao trocar)
   const zonas = {}, postos = { A: [], B: [], M: [] }, alvos = [];
   const spawns = { A: { x: 0, z: 28, rot: 0 }, B: { x: 0, z: -28, rot: Math.PI } };
+  // ---- relevo: só o mapa do deserto o usa; nos outros o chão é plano (altura 0) ----
+  let relevo = null, rotas = null;
+  const altura = (x, z) => relevo ? relevo(x, z) : 0;
+
+  // Deserto de Fogo: grelha de 15 x 15 (# = edifício). Célula de 3,8 m (x) por 4,8 m (z).
+  const GRELHA = [
+    "###############", "#.............#", "#.............#", "#...#.....#...#", "##....#...##..#",
+    "##.####..###..#", "##....#..###..#", "####..#..#....#", "#.....#......##", "#.####...###..#",
+    "#.####...####.#", "#..###...###..#", "##............#", "######.....####", "###############"];
+  const CX = 3.8, CZ = 4.8;
+  const px = c => (c - 7) * CX, pz = r => (r - 7) * CZ;
+  const solida = (c, r) => GRELHA[r][c] === "#";
+  const alturaDeserto = (() => {
+    const h = [];
+    for (let r = 0; r < 15; r++) { h.push([]); for (let c = 0; c < 15; c++) {
+      let v = null;
+      if (!solida(c, r)) {
+        if (r <= 3) v = c <= 3 ? 1.6 : c >= 11 ? 2.2 : 0.8;
+        else if (r <= 8) v = c >= 10 ? ({ 4: 1.5, 5: 1, 6: 0.5 }[r] || 0) : c <= 2 ? ({ 4: 1, 5: 0.5 }[r] || 0) : ({ 4: 0.6, 5: 0.3 }[r] || 0);
+        else { const t = [0.4, 1.1, 1.8, 2.4, 2.4][r - 9]; v = c >= 5 && c <= 10 ? t : t * 0.55; }
+        v *= 0.75;
+      }
+      h[r].push(v);
+    } }
+    // as células dos edifícios herdam a média das vizinhas
+    while (h.some(l => l.includes(null))) {
+      const novas = [];
+      for (let r = 0; r < 15; r++) for (let c = 0; c < 15; c++) if (h[r][c] === null) {
+        const v = [[c + 1, r], [c - 1, r], [c, r + 1], [c, r - 1]].map(([a, b]) => h[b] && h[b][a]).filter(x => x !== null && x !== undefined);
+        if (v.length) novas.push([c, r, v.reduce((a, b) => a + b) / v.length]);
+      }
+      novas.forEach(([c, r, v]) => h[r][c] = v);
+    }
+    return (x, z) => {
+      const u = limitar(x / CX + 7, 0, 14), w = limitar(z / CZ + 7, 0, 14), c = Math.min(13, Math.floor(u)), r = Math.min(13, Math.floor(w)), a = u - c, b = w - r;
+      const y = (h[r][c] * (1 - a) + h[r][c + 1] * a) * (1 - b) + (h[r + 1][c] * (1 - a) + h[r + 1][c + 1] * a) * b;
+      return Math.max(0, y + 0.06 * (Math.sin(x * 0.9) * Math.cos(z * 0.8) + 0.6 * Math.sin((x + z) * 0.4)));
+    };
+  })();
+
+  // plano que acompanha o terreno (chão e marcas dos locais)
+  function lencol(cx, cz, larg, prof, nx, nz, material, sobe) {
+    const g = new THREE.PlaneGeometry(larg, prof, nx, nz); g.rotateX(-Math.PI / 2);
+    const p = g.attributes.position;
+    for (let i = 0; i < p.count; i++) p.setY(i, altura(p.getX(i) + cx, p.getZ(i) + cz) + sobe);
+    g.computeVertexNormals();
+    const m = new THREE.Mesh(g, material); m.position.set(cx, 0, cz); add(m); return m;
+  }
+  function construirDeserto() {
+    const chaoRelevo = lencol(0, 0, 57, 72, 114, 144, M.chao, 0);
+    chaoRelevo.receiveShadow = true; solidos.push(chaoRelevo);
+    const uv = chaoRelevo.geometry.attributes.uv;
+    for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * 19, uv.getY(i) * 24);
+
+    // edifícios: junta células seguidas da mesma linha com altura parecida
+    const topo = (c, r) => Math.round((altura(px(c), pz(r)) + 4.4) * 2) / 2;
+    for (let r = 0; r < 15; r++) for (let c = 0; c < 15; c++) {
+      if (!solida(c, r)) continue;
+      let f = c; const t = topo(c, r);
+      while (f + 1 < 15 && solida(f + 1, r) && topo(f + 1, r) === t) f++;
+      const x = (px(c) + px(f)) / 2, l = (f - c + 1) * CX;
+      bloco(x, 0, pz(r), l, t, CZ, M.parede);
+      bloco(x, t, pz(r), l, 0.18, CZ, M.tijolo, { decor: true });
+      c = f;
+    }
+
+    // paredes finas e portas, na fronteira entre duas células
+    const fronteira = ([c1, r1], [c2, r2]) => ({ x: (px(c1) + px(c2)) / 2, z: (pz(r1) + pz(r2)) / 2, emZ: r1 === r2 });
+    const peca = (f, desl, comp, y, h, m, esp = 0.6, opc) => f.emZ ? bloco(f.x, y, f.z + desl, esp, h, comp, m, opc) : bloco(f.x + desl, y, f.z, comp, h, esp, m, opc);
+    for (const [a, b] of [[[4,2],[5,2]], [[5,1],[6,1]], [[5,2],[6,2]], [[8,2],[9,2]], [[8,3],[9,3]], [[9,1],[10,1]], [[5,3],[5,4]]]) {
+      const f = fronteira(a, b);
+      peca(f, 0, f.emZ ? CZ : CX, 0, altura(f.x, f.z) + 3.6, M.parede);
+    }
+    function porta(a, b, folhas) {
+      const f = fronteira(a, b), total = f.emZ ? CZ : CX, vao = 2.3, lado = (total - vao) / 2, h = altura(f.x, f.z);
+      for (const s of [-1, 1]) peca(f, s * (vao + lado) / 2, lado, 0, h + 3.6, M.parede);
+      peca(f, 0, vao, h + 2.5, 1.1, M.tijolo);
+      // folhas de madeira abertas, encostadas aos lados do vão
+      if (folhas) for (const s of [-1, 1]) {
+        const d = s * (vao / 2 - 0.06);
+        if (f.emZ) bloco(f.x - 0.8, h - 0.2, f.z + d, 1.0, 2.65, 0.1, M.caixa, { inteira: true });
+        else bloco(f.x + d, h - 0.2, f.z - 0.8, 0.1, 2.65, 1.0, M.caixa, { inteira: true });
+      }
+    }
+    porta([7,4], [7,5], true); porta([8,4], [8,5], true); porta([13,8], [13,9], true);
+    porta([2,3], [2,4]); porta([2,8], [2,9]);
+    porta([5,3], [6,3]); porta([9,2], [10,2]); porta([5,4], [6,4], true);
+
+    // túnel coberto a oeste
+    for (const r of [4, 5, 6]) {
+      const y = altura(px(2), pz(r)) + 3.0;
+      bloco(px(2), y, pz(r), CX, 0.3, CZ, M.caixa);
+      for (const d of [-1.6, 0, 1.6]) bloco(px(2), y - 0.22, pz(r) + d, CX, 0.22, 0.3, M.metal, { decor: true });
+    }
+
+    // caixotes e barris (deslocamentos dentro da célula, em metros)
+    const posto = (c, r, dx, dz) => [px(c) + dx, pz(r) + dz];
+    const caixas = [[1,1,-0.7,1.3,1],[3,2,0.5,-0.8,0],[12,2,0,1.7,0],[13,1,0.9,1.3,1],[7,8,-1.1,0,0],[8,10,1.0,0.8,1],[12,8,0.8,1.2,1],[13,10,0.9,0,0],[1,11,-0.9,-1.4,0],[10,12,0,1.4,1],
+      [1,2,0,1.6,0],[3,1,0,-1.1,1],[5,2,0.9,-1.4,0],[7,2,0,0,1],[8,1,0.9,1.4,0],[11,1,0,-1.4,1],[12,3,0.9,0,0],[3,6,0,1.4,0],[5,7,0.9,0,1],[3,8,0,-1.4,0],[8,8,0,1.4,0],[11,8,0,-1.3,1],[12,6,0.9,0,0],[7,11,-1.0,0,1],[4,12,0,1.3,0]];
+    for (const [c, r, dx, dz, dupla] of caixas) {
+      const [x, z] = posto(c, r, dx, dz), y = altura(x, z);
+      bloco(x, y - 0.3, z, 1.15, 1.4, 1.15, M.caixa, { inteira: true });
+      if (dupla) bloco(x, y + 1.1, z, 0.85, 0.85, 0.85, M.caixa, { inteira: true });
+    }
+    const geoBarril = new THREE.CylinderGeometry(0.42, 0.42, 1.25, 12);
+    for (const [c, r, dx, dz] of [[2,1,-0.5,-1.5],[11,1,-1.0,1.6],[13,3,1.1,-1.0],[5,1,1.0,1.4],[9,13,0.9,-1.3],[1,9,-1.0,0.7],[8,6,0.9,0]]) {
+      const [x, z] = posto(c, r, dx, dz), y = altura(x, z);
+      const m = new THREE.Mesh(geoBarril.clone(), M.verde); m.position.set(x, y + 0.5, z); m.castShadow = m.receiveShadow = true; add(m); solidos.push(m);
+      colisores.push({ min: new THREE.Vector3(x - 0.38, y - 0.2, z - 0.38), max: new THREE.Vector3(x + 0.38, y + 1.12, z + 0.38) });
+    }
+
+    // plataformas nos locais, com degraus para subir
+    for (const [c, dir] of [[13, -1], [1, 1]]) {
+      const x = px(c), z = pz(2), y = altura(x, z) + 1.2;
+      bloco(x, 0, z, 2.2, y, 2.6, M.tijolo);
+      // degraus calculados a partir do chão no início da escada, para nenhum passar de 0,3 m
+      const pe = altura(x + dir * 3.1, z), n = Math.ceil((y - pe) / 0.3);
+      for (let i = 1; i < n; i++) bloco(x + dir * (1.1 + 0.2 + 0.4 * (n - 1 - i)), 0, z, 0.4, pe + (y - pe) * i / n, 1.6, M.tijolo);
+    }
+  }
+
   const INFO = {
+    deserto: { nome: "Deserto de Fogo", desc: "Ruelas de arenito com relevo, túnel a oeste, portas no meio e os dois locais a norte." },
     armazem: { nome: "Armazém Industrial", desc: "Três corredores entre contentores e caixotes. Combates a curta e média distância." },
     cidade: { nome: "Cidade Deserta", desc: "Prédios de 2 pisos com escadas, uma rua central e telhados para tiro em altura." },
     base: { nome: "Base Militar", desc: "Bunker central com dois túneis, torres de vigia e um hangar no ponto B." }
@@ -452,6 +574,13 @@ const Mapa = (() => {
   const juntas = g => { g.strokeStyle = "rgba(0,0,0,.28)"; g.lineWidth = 3; g.strokeRect(0, 0, 128, 128); g.beginPath(); g.moveTo(0, 64); g.lineTo(128, 64); g.stroke(); };
   const mat = t => new THREE.MeshLambertMaterial({ map: t });
   const T = {
+    deserto: () => ({
+      chao: mat(textura("#c79a62", g => { for (let i = 0; i < 260; i++) { g.fillStyle = Math.random() < 0.5 ? "rgba(90,60,25,.25)" : "rgba(255,235,190,.25)"; g.fillRect(acaso(0, 128), acaso(0, 128), acaso(1, 4), acaso(1, 3)); } })),
+      parede: mat(textura("#c2a06e", g => { g.fillStyle = "rgba(95,65,30,.45)"; for (let y = 0; y < 128; y += 32) { g.fillRect(0, y, 128, 3); for (let x = (y / 32 % 2) * 32; x < 128; x += 64) g.fillRect(x, y, 3, 32); } })),
+      tijolo: mat(textura("#a98457", juntas)), caixa: mat(textura("#8a6134", madeira)),
+      vermelho: mat(textura("#9c4a38", riscas)), azul: mat(textura("#3f6f8f", riscas)), amarelo: mat(textura("#d1a53c", riscas)),
+      metal: mat(textura("#4a3826")), saco: mat(textura("#b3a16f")), verde: mat(textura("#5d5a48", riscas))
+    }),
     armazem: () => ({
       chao: mat(textura("#77736c", g => { g.strokeStyle = "rgba(0,0,0,.25)"; g.strokeRect(0, 0, 128, 128); })),
       parede: mat(textura("#6c7a86", riscas)), tijolo: mat(textura("#8a5444", tijolos(0, "#c2b3a4"))),
@@ -472,6 +601,7 @@ const Mapa = (() => {
     })
   };
   const LUZ = {
+    deserto: { fundo: 0xe8d2a8, nevoeiro: [55, 150], hemi: [0xfff0d0, 0xa8844f, 1.6], sol: [0xffeecb, 2.6, 26, 42, 16], ceu: [[0, "#3f7fc4"], [0.45, "#a9c9e6"], [0.5, "#f2dcb5"], [1, "#d9c08f"]] },
     armazem: { fundo: 0x7d93a8, nevoeiro: [45, 110], hemi: [0xcfe0f5, 0x5a4a3a, 1.5], sol: [0xffe0b8, 2.0, 18, 40, 14], ceu: null },
     cidade: { fundo: 0xe6d3ae, nevoeiro: [50, 140], hemi: [0xfff0d0, 0xa88a5a, 1.7], sol: [0xfff1d0, 2.7, 30, 45, -10], ceu: [[0, "#3f7fc4"], [0.45, "#a9c9e6"], [0.5, "#f2dcb5"], [1, "#d9c08f"]] },
     base: { fundo: 0x9aa7b2, nevoeiro: [35, 100], hemi: [0xd8e2ec, 0x4a4f46, 1.4], sol: [0xdfe8f2, 1.7, -20, 40, 20], ceu: [[0, "#4d5f72"], [0.45, "#9fb0bf"], [0.5, "#b7c2cb"], [1, "#707a72"]] }
@@ -517,6 +647,7 @@ const Mapa = (() => {
     g.fillStyle = cor; g.font = "bold 150px sans-serif"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(letra, 128, 138);
     const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
     const m = new THREE.Mesh(new THREE.PlaneGeometry(7, 7), new THREE.MeshBasicMaterial({ map: t, transparent: true, opacity: 0.85, depthWrite: false }));
+    if (relevo) { m.geometry.dispose(); lencol(x, z, 3.6, 3.6, 8, 8, m.material, 0.03); return; }
     m.rotation.x = -Math.PI / 2; m.position.set(x, 0.015, z); add(m);
   }
 
@@ -564,6 +695,14 @@ const Mapa = (() => {
   };
 
   const DEF = {
+    deserto: {
+      relevo: alturaDeserto,
+      zonas: { A: { x: 19, z: -24 }, B: { x: -19, z: -24 } },
+      postos: { A: [[15.2, -28.8], [22.8, -19.2], [15.2, -19.2], [11.4, -28.8]], B: [[-15.2, -28.8], [-22.8, -19.2], [-15.2, -19.2], [-11.4, -28.8]], M: [[0, -19.2], [3.8, -19.2], [0, -28.8], [3.8, -14.4]] },
+      rotas: { A: { principal: [19, 4.8], flanco: [-19, 4.8], meio: [[0, 4.8], [3.8, -19.2]] }, B: { principal: [-19, 4.8], flanco: [19, 4.8], meio: [[0, 4.8], [-7.6, -19.2]] } },
+      alvos: [[3.8, 9.6], [0, -4.8], [3.8, -14.4], [-19, -4.8], [19, 0], [15.2, -24], [-15.2, -24], [0, -24], [22.8, 14.4]],
+      construir() { construirDeserto(); horizonte(M.parede, [7, 14]); }
+    },
     armazem: {
       zonas: { A: { x: -17, z: -14 }, B: { x: 17, z: -14 } },
       postos: { A: [[-20, -15], [-12, -19.5], [-17, -7], [-23, -3]], B: [[20, -16], [12, -20], [17, -6], [22, -1]], M: [[0, -12], [-5, -19], [5, -6], [0, -25]] },
@@ -650,13 +789,14 @@ const Mapa = (() => {
     if (id === atual || !DEF[id]) return false;
     limpar(); atual = id; M = T[id]();
     const d = DEF[id]; iluminar(id);
+    relevo = d.relevo || null; rotas = d.rotas || null;
     Object.assign(zonas, d.zonas); Object.assign(postos, d.postos); alvos.push(...d.alvos);
     d.construir();
     zonaBomba("A", zonas.A.x, zonas.A.z, "#ff7a3c"); zonaBomba("B", zonas.B.x, zonas.B.z, "#4aa8ff");
     return true;
   }
   carregar("armazem");
-  return { colisores, solidos, zonas, spawns, postos, alvos, INFO, carregar, get atual() { return atual; } };
+  return { colisores, solidos, zonas, spawns, postos, alvos, INFO, carregar, altura, get atual() { return atual; }, get relevo() { return !!relevo; }, get rotas() { return rotas; } };
 })();
 
 // ---------- MÓDULO: Efeitos (faíscas, marcas de bala, rasto) ----------
@@ -714,7 +854,7 @@ const Alvos = (() => {
     parte(0.17, 0.9, 0.24, -0.1, 0.45, "pernas"); parte(0.17, 0.9, 0.24, 0.1, 0.45, "pernas");
     parte(0.52, 0.59, 0.32, 0, 1.195, "corpo");
     parte(0.28, 0.32, 0.27, 0, 1.65, "cabeca");
-    g.position.set(x, 0, z); g.rotation.order = "YXZ"; cena.add(g); lista.push(a);
+    g.position.set(x, Mapa.altura(x, z), z); g.rotation.order = "YXZ"; cena.add(g); lista.push(a);
   }
   // a cor dos robôs inimigos depende da equipa escolhida
   function vestir(equipaJogador) {
@@ -753,6 +893,7 @@ const Alvos = (() => {
         } else {
           if (a.amplitude) {
             a.g.position[a.eixo] = a[a.eixo] + Math.sin(t * 0.9 + a.fase) * a.amplitude;
+            a.g.position.y = Mapa.altura(a.g.position.x, a.g.position.z);
             passada = Math.sin(t * 7 + a.fase) * 0.4 * Math.abs(Math.cos(t * 0.9 + a.fase));
           }
           a.g.rotation.y = Math.atan2(camara.position.x - a.g.position.x, camara.position.z - a.g.position.z);
@@ -786,7 +927,7 @@ const Jogador = (() => {
   }
   j.nascer = equipa => {
     const s = Mapa.spawns[equipa];
-    j.pos.set(s.x, 0, s.z); j.vel.set(0, 0, 0); j.yaw = s.rot; j.pitch = 0; j.altura = 1.8; j.noChao = true;
+    j.pos.set(s.x, Mapa.altura(s.x, s.z), s.z); j.vel.set(0, 0, 0); j.yaw = s.rot; j.pitch = 0; j.altura = 1.8; j.noChao = true;
   };
   j.atualizar = (dt, teclas, mirando) => {
     // agachar (só se levanta se houver espaço)
@@ -813,6 +954,14 @@ const Jogador = (() => {
       if (caiVel <= 0) { j.pos.y = col.max.y; j.noChao = true; if (!estava && caiVel < -4) Som.aterrar(); }
       else j.pos.y = col.min.y - j.altura - 0.001;
       j.vel.y = 0;
+    }
+    // terreno: não atravessa o chão e acompanha as descidas
+    if (Mapa.relevo) {
+      const h = Mapa.altura(j.pos.x, j.pos.z);
+      if (j.pos.y <= h || (estava && !j.noChao && j.vel.y <= 0 && j.pos.y - h < 0.3)) {
+        if (!estava && caiVel < -4) Som.aterrar();
+        j.pos.y = h; j.vel.y = 0; j.noChao = true;
+      }
     }
     // passos: em silêncio quando anda devagar ou agachado
     const rapidez = Math.hypot(j.vel.x, j.vel.z);
@@ -1090,7 +1239,7 @@ const Granadas = (() => {
         Partida.ruido(p, 45, g.autor || Partida.eu);
       } else for (const a of Alvos.lista) {
         const q = a.g.position, d = Math.hypot(q.x - p.x, q.z - p.z);
-        if (d < 8 && Nav.ve(p, p.y + 0.25, q, 1)) { const res = Alvos.ferir(a, "corpo", 98 * (1 - d / 8.5)); if (res) UI.acerto(res, "corpo", new THREE.Vector3(q.x, 1.2, q.z)); }
+        if (d < 8 && Nav.ve(p, p.y + 0.25, q, q.y + 1)) { const res = Alvos.ferir(a, "corpo", 98 * (1 - d / 8.5)); if (res) UI.acerto(res, "corpo", new THREE.Vector3(q.x, q.y + 1.2, q.z)); }
       }
     } else if (g.tipo === "flash") {
       clarao(p, 0xffffff, 0.3, 5); ouvir(p, () => Som.estalo(), 60);
@@ -1102,14 +1251,14 @@ const Granadas = (() => {
       };
       if (!Partida.ativa || Partida.eu.vivo) { const s = cegar(Jogador.pos, Jogador.olhos(), Jogador.yaw, Jogador.pitch); if (s > 0) UI.cegar(s); }
       // os bots usam o ângulo contrário ao do jogador (0 = virado para +z)
-      if (Partida.ativa) for (const b of Partida.bots) if (b.vivo) { const s = cegar(b.pos, b.altura - 0.15, b.yaw + Math.PI, 0); if (s > 0) { b.cego = s; b.alvo = null; } }
+      if (Partida.ativa) for (const b of Partida.bots) if (b.vivo) { const s = cegar(b.pos, b.pos.y + b.altura - 0.15, b.yaw + Math.PI, 0); if (s > 0) { b.cego = s; b.alvo = null; } }
     } else {
-      const grupo = new THREE.Group(); grupo.position.set(p.x, 0, p.z);
+      const grupo = new THREE.Group(); const solo = Mapa.altura(p.x, p.z); grupo.position.set(p.x, solo, p.z);
       for (let i = 0; i < 26; i++) {
         const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, color: new THREE.Color().setScalar(acaso(0.42, 0.62)), transparent: true, depthWrite: false }));
         const an = i * 2.4, r = Math.sqrt(i / 26) * 2.4; s.position.set(Math.cos(an) * r, 0.5 + (i % 4) * 0.65, Math.sin(an) * r); const e = acaso(2, 2.9); s.userData.e = e; grupo.add(s);
       }
-      cena.add(grupo); fumos.push({ grupo, x: p.x, y: 1.3, z: p.z, t: 16, idade: 0 }); ouvir(p, () => Som.fumo(), 40);
+      cena.add(grupo); fumos.push({ grupo, x: p.x, y: solo + 1.3, z: p.z, t: 16, idade: 0 }); ouvir(p, () => Som.fumo(), 40);
     }
   }
   function atualizar(dt) {
@@ -1117,10 +1266,12 @@ const Granadas = (() => {
       const g = voo[i], p = g.m.position; g.t -= dt; g.vel.y -= 14 * dt;
       for (const e of ["x", "y", "z"]) {
         p[e] += g.vel[e] * dt;
-        if (Mapa.colisores.some(c => dentro(p, c, 0.09)) || (e === "y" && p.y < 0.09)) {
+        if (Mapa.colisores.some(c => dentro(p, c, 0.09))) {
           p[e] -= g.vel[e] * dt; if (Math.abs(g.vel[e]) > 2) ouvir(p, () => Som.tecla(), 20); g.vel[e] *= -0.42; g.vel.x *= 0.8; g.vel.z *= 0.8;
         }
       }
+      const solo = Mapa.altura(p.x, p.z) + 0.09;
+      if (p.y < solo) { p.y = solo; if (g.vel.y < 0) { if (g.vel.y < -2) ouvir(p, () => Som.tecla(), 20); g.vel.y *= -0.42; g.vel.x *= 0.8; g.vel.z *= 0.8; } }
       if (g.t <= 0) { rebentar(g); cena.remove(g.m); voo.splice(i, 1); }
     }
     for (let i = fumos.length - 1; i >= 0; i--) {
@@ -1144,8 +1295,8 @@ const Granadas = (() => {
 // ---------- MÓDULO: Navegação (grelha, A*, linha de visão, cobertura) ----------
 const Nav = (() => {
   const C = 0.5, X0 = -25, Z0 = -32, L = 100, A = 128, R = 0.36;
-  const livrePonto = (x, z) => x > X0 + R && x < -X0 - R && z > Z0 + R && z < -Z0 - R &&
-    !Mapa.colisores.some(c => x + R > c.min.x && x - R < c.max.x && z + R > c.min.z && z - R < c.max.z && c.min.y < 1.8 && c.max.y > 0.05);
+  const livrePonto = (x, z) => { const h = Mapa.altura(x, z); return x > X0 + R && x < -X0 - R && z > Z0 + R && z < -Z0 - R &&
+    !Mapa.colisores.some(c => x + R > c.min.x && x - R < c.max.x && z + R > c.min.z && z - R < c.max.z && c.min.y < h + 1.8 && c.max.y > h + 0.05); };
   const grelha = new Uint8Array(L * A), custo = new Float32Array(L * A);
   const livre = (i, j) => i >= 0 && j >= 0 && i < L && j < A && grelha[j * L + i] === 1;
   // células junto a paredes custam mais, para os bots não rasparem nas esquinas
@@ -1201,6 +1352,10 @@ const Nav = (() => {
       if (Math.abs(dy) < 1e-9) { if (ay < c.min.y || ay > c.max.y) continue; } else { let a = (c.min.y - ay) / dy, b = (c.max.y - ay) / dy; if (a > b) { const q = a; a = b; b = q; } if (a > t0) t0 = a; if (b < t1) t1 = b; if (t0 > t1) continue; }
       perto = t0;
     }
+    if (Mapa.relevo) {
+      const n = Math.ceil(Math.hypot(dx, dz));
+      for (let k = 1; k < n; k++) { const t = k / n; if (t >= perto) break; if (ay + dy * t < Mapa.altura(ax + dx * t, az + dz * t)) return t; }
+    }
     return perto;
   }
   const ve = (a, ay, b, by) => raio(a.x, ay, a.z, b.x, by, b.z) >= 1;
@@ -1209,7 +1364,7 @@ const Nav = (() => {
     const [si, sj] = perto(de.x, de.z), fila = [[si, sj, 0]], visto = new Set([sj * L + si]);
     for (let k = 0; k < fila.length && k < 420; k++) {
       const [i, j, d] = fila[k], p = centro(i, j);
-      if (d > 1 && !ve(ameaca, 1.6, p, 1.45)) return p;
+      if (d > 1 && !ve(ameaca, Mapa.altura(ameaca.x, ameaca.z) + 1.6, p, Mapa.altura(p.x, p.z) + 1.45)) return p;
       for (const [a, b] of [[1,0],[-1,0],[0,1],[0,-1]]) { const n = (j + b) * L + i + a; if (livre(i + a, j + b) && !visto.has(n)) { visto.add(n); fila.push([i + a, j + b, d + 1]); } }
     }
     return null;
@@ -1218,7 +1373,7 @@ const Nav = (() => {
   function posicaoVigia(alvo, min, max) {
     for (let k = 0; k < 60; k++) {
       const an = acaso(0, 6.283), r = acaso(min, max), p = { x: alvo.x + Math.cos(an) * r, z: alvo.z + Math.sin(an) * r };
-      const [i, j] = celula(p.x, p.z); if (livre(i, j) && ve(p, 1.5, alvo, 0.5)) return p;
+      const [i, j] = celula(p.x, p.z); if (livre(i, j) && ve(p, Mapa.altura(p.x, p.z) + 1.5, alvo, Mapa.altura(alvo.x, alvo.z) + 0.5)) return p;
     }
     const [i, j] = perto(alvo.x + acaso(-4, 4), alvo.z + acaso(-4, 4)); return centro(i, j);
   }
@@ -1354,8 +1509,8 @@ const Partida = (() => {
       if (!sobreviveu) reset.push(a.id);
       if (!sobreviveu) { a.armadura = 0; a.capacete = false; a.kit = false; if (a.jogador) Armas.perderTudo(); else { a.primaria = null; a.pistola = "pistola"; a.granadas = []; } }
       a.vida = 100; a.vivo = true;
-      if (a.jogador) { Jogador.nascer(a.lado === "T" ? "A" : "B"); Jogador.pos.set(s.x, 0, s.z); Armas.limparEstado(); Armas.reabastecer(); Armas.melhorArma(); continue; }
-      a.pos.set(s.x, 0, s.z); a.yaw = a.lado === "T" ? Math.PI : 0; a.altura = 1.8; a.g.visible = true; a.g.rotation.x = 0;
+      if (a.jogador) { Jogador.nascer(a.lado === "T" ? "A" : "B"); Jogador.pos.set(s.x, Mapa.altura(s.x, s.z), s.z); Armas.limparEstado(); Armas.reabastecer(); Armas.melhorArma(); continue; }
+      a.pos.set(s.x, Mapa.altura(s.x, s.z), s.z); a.yaw = a.lado === "T" ? Math.PI : 0; a.altura = 1.8; a.g.visible = true; a.g.rotation.x = 0;
       Object.assign(a, { alvo: null, vendo: 0, memoria: null, caminho: [], destino: null, repensar: acaso(0, 0.2), olhar: acaso(0, 0.1), balas: 30, recarga: 0, rajada: 0, pausa: 0, espera: 0,
         lateral: 0, lado2: 1, esconder: 0, abrigo: null, vigia: null, presoT: 0, ultimo: { x: s.x, z: s.z }, passos: 0, andou: 0, cego: 0, papel: postos[n], posto: null, atraso: 0, alvoTempo: 0, flashT: 0, mexe: false });
     }
@@ -1366,8 +1521,9 @@ const Partida = (() => {
     const ts = vivos("T"), alvoZ = Mapa.zonas[P.plano];
     ts.forEach((a, i) => {
       if (a.jogador || a.remoto) return;
-      const lado = alvoZ.x < 0 ? -1 : 1;
-      a.rota = i % 5 === 3 ? [Nav.ajustar(acaso(-3, 3), 6), Nav.ajustar(acaso(-3, 3), -10)] : i % 5 === 4 ? [Nav.ajustar(-lado * 17, 7)] : [Nav.ajustar(lado * acaso(13, 21), acaso(4, 9))];
+      const lado = alvoZ.x < 0 ? -1 : 1, via = Mapa.rotas && Mapa.rotas[P.plano];
+      if (via) a.rota = (i % 5 === 3 ? via.meio : [i % 5 === 4 ? via.flanco : via.principal]).map(p => Nav.ajustar(...p));
+      else a.rota = i % 5 === 3 ? [Nav.ajustar(acaso(-3, 3), 6), Nav.ajustar(acaso(-3, 3), -10)] : i % 5 === 4 ? [Nav.ajustar(-lado * 17, 7)] : [Nav.ajustar(lado * acaso(13, 21), acaso(4, 9))];
       a.rota.push(Nav.posicaoVigia(alvoZ, 1.5, 6));
     });
     P.portador = escolher(ts);
@@ -1430,7 +1586,7 @@ const Partida = (() => {
     if (autor && autor !== v) { autor.abates++; pagar(autor, armaId === "granada" ? 300 : (ARMAS[armaId] || { premio: 300 }).premio); }
     { const tx = v.nome + (armaId ? " · " + (armaId === "granada" ? "Granada" : ARMAS[armaId].nome) : ""), nosso = !!(autor && autor.time === "nos");
       UI.abate(autor ? autor.nome : "C4", tx, zona === "cabeca", nosso); evt({ k: "abate", a: autor ? autor.nome : "C4", v: tx, hs: zona === "cabeca" ? 1 : 0, n: nosso ? 1 : 0 }); }
-    if (P.portador === v) { P.portador = null; const p = pos(v); P.caida = Nav.ajustar(p.x, p.z); c4.position.set(P.caida.x, 0, P.caida.z); c4.visible = true; if (v.lado === P.eu.lado) UI.faixa("C4 caída", "Alguém tem de a apanhar", 2); }
+    if (P.portador === v) { P.portador = null; const p = pos(v); P.caida = Nav.ajustar(p.x, p.z); c4.position.set(P.caida.x, Mapa.altura(P.caida.x, P.caida.z), P.caida.z); c4.visible = true; if (v.lado === P.eu.lado) UI.faixa("C4 caída", "Alguém tem de a apanhar", 2); }
     if (P.accao && P.accao.quem === v) P.accao = null;
     if (v.jogador) { v.kit = false; v.armadura = 0; v.capacete = false; Loja.fechar(); UI.faixa("Morreste", "Clica para mudar de colega", 3); }
     else v.queda = 0;
@@ -1451,14 +1607,14 @@ const Partida = (() => {
     if (tipo === "plantar") {
       const p = pos(a), z = naZona(p); pagar(a, 300);
       P.plantada = { x: p.x, z: p.z, t: REGRAS.bomba, zona: z }; P.portador = null; P.fase = "plantada"; P.t = REGRAS.bomba; bip = 0;
-      c4.position.set(p.x, p.y || 0, p.z); c4.visible = true;
+      c4.position.set(p.x, p.y || Mapa.altura(p.x, p.z), p.z); c4.visible = true;
       anunciar("C4 plantada em " + z, "40 segundos", 3, false); ruido(p, 80, a);
       // novas posições: os atacantes vigiam a bomba, os defensores fazem o retake
       P.bots.forEach(b => { b.vigia = Nav.posicaoVigia(P.plantada, b.lado === "T" ? 5 : 3, b.lado === "T" ? 11 : 7); b.destino = null; });
     } else { c4.visible = true; luzC4.intensity = 0; pagar(a, 300); acabar("CT", "A bomba foi desarmada", 3500); }
   }
   function explodir() {
-    const b = P.plantada; bola.position.set(b.x, 0.5, b.z); bola.visible = true; explosaoT = 0.9; c4.visible = false; luzC4.intensity = 0;
+    const b = P.plantada; bola.position.set(b.x, Mapa.altura(b.x, b.z) + 0.5, b.z); bola.visible = true; explosaoT = 0.9; c4.visible = false; luzC4.intensity = 0;
     Som.explosao(); Armas.tremor = 6; evt({ k: "explosao" });
     for (const a of vivos()) { const d = dist(pos(a), b); if (d < REGRAS.raioExplosao) ferir(a, "explosao", Math.round(260 * (1 - d / REGRAS.raioExplosao)), null); }
     if (P.fase === "plantada") acabar("T", "A bomba explodiu", 3500);
@@ -1487,7 +1643,7 @@ const Partida = (() => {
   }
   function observar(b) {
     let melhor = null, md = 1e9;
-    const olhos = b.altura - 0.15, metade = P.nivel.campo * Math.PI / 360;
+    const olhos = b.pos.y + b.altura - 0.15, metade = P.nivel.campo * Math.PI / 360;
     for (const e of P.atores) {
       if (!e.vivo || e.lado === b.lado) continue;
       const p = pos(e), d = dist(b.pos, p); if (d > 65) continue;
@@ -1505,7 +1661,7 @@ const Partida = (() => {
   // disparo de um bot: raio real contra o corpo do alvo e as paredes
   function dispararBot(b, e) {
     const w = ARMAS[b.arma]; b.balas--; b.espera = w.intervalo + (w.auto ? 0.01 : 0.12); b.rajada--; b.flashT = 0.05;
-    let somado = 0; const p = pos(e), h = altura(e), o = new THREE.Vector3(b.pos.x, b.altura - 0.3, b.pos.z);
+    let somado = 0; const p = pos(e), h = altura(e), o = new THREE.Vector3(b.pos.x, b.pos.y + b.altura - 0.3, b.pos.z);
     const naCabeca = Math.random() < P.nivel.cabeca;
     const alvo = new THREE.Vector3(p.x, p.y + (naCabeca ? h - 0.15 : h * 0.66), p.z);
     const d = o.distanceTo(alvo), dir = alvo.sub(o).normalize();
@@ -1660,6 +1816,7 @@ const Partida = (() => {
     for (const c of P.atores) if (c !== b && c.vivo) { const p = pos(c), d = dist(b.pos, p); if (d < 0.6 && d > 0.001) mover(b, (b.pos.x - p.x) / d * 1.5, (b.pos.z - p.z) / d * 1.5, dt); }
     b.altura += ((agachar || aAgir ? 1.3 : 1.8) - b.altura) * Math.min(1, dt * 10);
     b.mexe = andou > 0; b.vel = andou;
+    b.pos.y = Mapa.altura(b.pos.x, b.pos.z);
     if (andou > 3) { b.passos += andou * dt; if (b.passos > 2.1) { b.passos = 0; emissor(b.pos, 18, () => Som.passo(), ["passo"]); ruido(b.pos, 13, b); } }
     atualizarModelo(b, andou, dt);
   }
@@ -1721,7 +1878,7 @@ const Partida = (() => {
     if (!P.ativa || P.portador !== P.eu || !P.eu.vivo || P.fase === "congelar") return;
     if (P.modo === "cliente") { Rede.largarC4(); return; }
     const p = Nav.ajustar(Jogador.pos.x - Math.sin(Jogador.yaw) * 1.6, Jogador.pos.z - Math.cos(Jogador.yaw) * 1.6);
-    P.portador = null; P.caida = p; P.semApanhar = P.relogio + 1.5; c4.position.set(p.x, 0, p.z); c4.visible = true;
+    P.portador = null; P.caida = p; P.semApanhar = P.relogio + 1.5; c4.position.set(p.x, Mapa.altura(p.x, p.z), p.z); c4.visible = true;
   }
   function comecarJa() { if (P.ativa && P.modo !== "cliente" && P.fase === "congelar") P.t = Math.min(P.t, 0.5); }
   // colega observado depois de morrer
@@ -1768,7 +1925,7 @@ const Partida = (() => {
   function largarC4Amigo(id) {
     const a = achar(id); if (!a || P.portador !== a || !a.vivo || P.fase === "congelar") return;
     const p = Nav.ajustar(a.pos.x - Math.sin(a.yaw + Math.PI) * 1.6, a.pos.z - Math.cos(a.yaw + Math.PI) * 1.6);
-    P.portador = null; P.caida = p; P.semApanhar = P.relogio + 1.5; c4.position.set(p.x, 0, p.z); c4.visible = true;
+    P.portador = null; P.caida = p; P.semApanhar = P.relogio + 1.5; c4.position.set(p.x, Mapa.altura(p.x, p.z), p.z); c4.visible = true;
   }
   function granadaAmigo(m) {
     const a = achar(m.de); if (!a || !a.vivo || !GRANADAS[m.tp] || P.fase === "congelar") return;
@@ -1861,8 +2018,8 @@ const Partida = (() => {
     P.portador = s.po ? quem(s.po) : null;
     P.caida = s.ca ? { x: s.ca[0], z: s.ca[1] } : null;
     P.plantada = s.pa ? { x: s.pa[0], z: s.pa[1], t: s.pa[2], zona: s.pa[3] } : null;
-    if (P.caida) { c4.position.set(P.caida.x, 0, P.caida.z); c4.visible = true; }
-    else if (P.plantada && !c4Explodiu) { c4.position.set(P.plantada.x, 0, P.plantada.z); c4.visible = true; }
+    if (P.caida) { c4.position.set(P.caida.x, Mapa.altura(P.caida.x, P.caida.z), P.caida.z); c4.visible = true; }
+    else if (P.plantada && !c4Explodiu) { c4.position.set(P.plantada.x, Mapa.altura(P.plantada.x, P.plantada.z), P.plantada.z); c4.visible = true; }
     else c4.visible = false;
     P.accao = s.ac && quem(s.ac[0]) ? { quem: quem(s.ac[0]), tipo: s.ac[1], t: s.ac[2], total: s.ac[3], som: 0 } : null;
     for (const l of s.a) {
@@ -2250,7 +2407,7 @@ const Jogo = (() => {
       // modo espectador: atrás de um colega vivo, ou vista de cima
       const a = Partida.espectar();
       if (a) {
-        const ox = a.pos.x, oy = a.altura, oz = a.pos.z, bx = ox - Math.sin(a.yaw) * 2.4, bz = oz - Math.cos(a.yaw) * 2.4;
+        const ox = a.pos.x, oy = a.pos.y + a.altura, oz = a.pos.z, bx = ox - Math.sin(a.yaw) * 2.4, bz = oz - Math.cos(a.yaw) * 2.4;
         const f = Nav.raio(ox, oy, oz, bx, oy + 0.6, bz) * 0.9;
         camara.position.set(ox + (bx - ox) * f, oy + 0.6 * f + 0.15, oz + (bz - oz) * f); camara.rotation.set(-0.12, a.yaw + Math.PI, 0);
       } else { camara.position.set(0, 42, 22); camara.lookAt(0, 0, -4); }
