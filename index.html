@@ -1303,7 +1303,7 @@ const Nav = (() => {
   // recalcula a grelha (chamado sempre que o mapa muda)
   function reconstruir() {
     for (let j = 0; j < A; j++) for (let i = 0; i < L; i++) grelha[j * L + i] = livrePonto(X0 + (i + 0.5) * C, Z0 + (j + 0.5) * C) ? 1 : 0;
-    for (let j = 0; j < A; j++) for (let i = 0; i < L; i++) custo[j * L + i] = [[1,0],[-1,0],[0,1],[0,-1]].some(([a, b]) => !livre(i + a, j + b)) ? 0.9 : 0;
+    for (let j = 0; j < A; j++) for (let i = 0; i < L; i++) custo[j * L + i] = [[1,0],[-1,0],[0,1],[0,-1]].some(([a, b]) => !livre(i + a, j + b)) ? 1.2 : [[2,0],[-2,0],[0,2],[0,-2],[1,1],[-1,1],[1,-1],[-1,-1]].some(([a, b]) => !livre(i + a, j + b)) ? 0.4 : 0;
   }
   reconstruir();
   const celula = (x, z) => [Math.floor((x - X0) / C), Math.floor((z - Z0) / C)];
@@ -1315,8 +1315,11 @@ const Nav = (() => {
     return [ci, cj];
   }
   const caminhoDireto = (a, b) => {
-    const d = Math.hypot(b.x - a.x, b.z - a.z), n = Math.ceil(d / 0.25);
-    for (let k = 1; k <= n; k++) { const [i, j] = celula(a.x + (b.x - a.x) * k / n, a.z + (b.z - a.z) * k / n); if (!livre(i, j)) return false; }
+    const d = Math.hypot(b.x - a.x, b.z - a.z), n = Math.ceil(d / 0.25), px = -(b.z - a.z) / (d || 1) * 0.3, pz = (b.x - a.x) / (d || 1) * 0.3;
+    for (let k = 1; k <= n; k++) {
+      const x = a.x + (b.x - a.x) * k / n, z = a.z + (b.z - a.z) * k / n, [i, j] = celula(x, z); if (!livre(i, j)) return false;
+      if (k % 2 === 0) { const [i1, j1] = celula(x + px, z + pz), [i2, j2] = celula(x - px, z - pz); if (!livre(i1, j1) || !livre(i2, j2)) return false; }
+    }
     return true;
   };
   function caminho(de, para) {
@@ -1641,6 +1644,19 @@ const Partida = (() => {
     if (Nav.andavel(nx, b.pos.z)) b.pos.x = nx;
     if (Nav.andavel(b.pos.x, nz)) b.pos.z = nz;
   }
+  // bot encalhado (a empurrar uma parede): escolhe uma direção livre e dá um passo de lado
+  function desencalhar(b) {
+    b.destino = null; b.repensar = 0; b.lateral = 0; b.lado2 = -b.lado2;
+    const base = b.caminho && b.caminho[0] ? angulo(b.pos, b.caminho[0]) : b.yaw;
+    let melhor = null, folga = -1;
+    for (const off of [1.57, -1.57, 2.36, -2.36, 0.8, -0.8, 3.14]) {
+      const a = base + off, dx = Math.sin(a), dz = Math.cos(a);
+      let f = 0; while (f < 1.6 && Nav.andavel(b.pos.x + dx * (f + 0.4), b.pos.z + dz * (f + 0.4))) f += 0.4;
+      if (f > folga) { folga = f; melhor = { x: dx, z: dz }; }
+    }
+    if (melhor && folga > 0) b.desvio = { x: melhor.x, z: melhor.z, t: 0.45 };
+    else { const q = Nav.ajustar(b.pos.x + acaso(-1.5, 1.5), b.pos.z + acaso(-1.5, 1.5)); b.pos.x = q.x; b.pos.z = q.z; }
+  }
   function observar(b) {
     let melhor = null, md = 1e9;
     const olhos = b.pos.y + b.altura - 0.15, metade = P.nivel.campo * Math.PI / 360;
@@ -1750,6 +1766,8 @@ const Partida = (() => {
     if (b.balas <= 0 && b.recarga <= 0) { b.recarga = w.recarga; emissor(b.pos, 14, () => Som.recarga(), ["recarga"]); }
     if (!b.alvo && b.balas < w.carregador * 0.4 && b.recarga <= 0) b.recarga = w.recarga;
 
+    const px = b.pos.x, pz = b.pos.z;
+    if (!Nav.andavel(px, pz)) { const q = Nav.ajustar(px, pz); b.pos.x = q.x; b.pos.z = q.z; }
     const o = objetivo(b, dt);
     let vel = 0, agachar = !!o.agachar, andou = 0, olhoYaw = null;
     const acaoMinha = P.accao && P.accao.quem === b;
@@ -1779,7 +1797,11 @@ const Partida = (() => {
         ir = w.balins > 1 && d > 12 ? p : null; correr = true;
         agachar = d > 10 && d < 28 && P.nivel.reacao < 0.5 && b.alvoTempo % 2 < 0.9;
         b.lateral -= dt;
-        if (b.lateral > 0) { mover(b, Math.cos(b.yaw) * 3 * b.lado2, -Math.sin(b.yaw) * 3 * b.lado2, dt); andou = 3; }
+        if (b.lateral > 0) {
+          const sx = Math.cos(b.yaw) * b.lado2, sz = -Math.sin(b.yaw) * b.lado2;
+          if (!Nav.andavel(b.pos.x + sx * 0.8, b.pos.z + sz * 0.8)) { b.lado2 = -b.lado2; if (!Nav.andavel(b.pos.x - sx * 0.8, b.pos.z - sz * 0.8)) b.lateral = 0; }
+          else { mover(b, sx * 3, sz * 3, dt); andou = 3; }
+        }
         if (b.balas === 0 && o.ir) ir = o.ir;
       }
     } else {
@@ -1792,6 +1814,7 @@ const Partida = (() => {
       if (ir && b !== P.portador && b.lado === "T" && P.fase === "acao" && b.memoria && P.relogio - b.memoria.t < 3 && dist(b.pos, b.memoria) < 10) { ir = b.memoria; correr = false; }
     }
     const aAgir = P.accao && P.accao.quem === b;
+    if (b.desvio && b.desvio.t > 0 && !aAgir) { mover(b, b.desvio.x * 3.2, b.desvio.z * 3.2, dt); b.desvio.t -= dt; andou = Math.max(andou, 3.2); }
     if (ir && !aAgir) {
       b.repensar -= dt;
       if (b.repensar <= 0) { b.repensar = 0.35; irPara(b, ir); }
@@ -1805,13 +1828,16 @@ const Partida = (() => {
         if (!b.alvo) virar(b, olhoYaw, dt, P.nivel.rodar);
         // anti-bloqueio
         b.presoT += dt;
-        if (b.presoT > 1) { if (dist(b.pos, b.ultimo) < 0.4) { b.destino = null; const q = Nav.ajustar(b.pos.x + acaso(-1, 1), b.pos.z + acaso(-1, 1)); b.pos.x = q.x; b.pos.z = q.z; } b.presoT = 0; b.ultimo = { x: b.pos.x, z: b.pos.z }; }
+        if (b.presoT > 1) { b.presoT = 0; b.ultimo = { x: b.pos.x, z: b.pos.z }; }
       } else { b.destino = null; b.presoT = 0; }
     } else b.presoT = 0;
     if (!b.alvo && !vel) {
       const olhar = b.memoria && P.relogio - b.memoria.t < 5 ? b.memoria : o.olhar;
       if (olhar) virar(b, angulo(b.pos, olhar) + (o.varrer ? Math.sin(P.relogio * 0.9 + b.pos.x) * 0.55 : 0), dt, P.nivel.rodar * 0.7);
     }
+    { const mv = Math.hypot(b.pos.x - px, b.pos.z - pz), quer = andou * dt;
+      if (quer > 0.004 && mv < quer * 0.3 && !aAgir) { b.encalhado = (b.encalhado || 0) + dt; if (b.encalhado > 0.3) { b.encalhado = -0.5; b.encalhes = (b.encalhes || 0) + 1; desencalhar(b); if (b.encalhes > 4) { b.encalhes = 0; const q = Nav.ajustar(b.pos.x + acaso(-2, 2), b.pos.z + acaso(-2, 2)); b.pos.x = q.x; b.pos.z = q.z; } } }
+      else if (quer > 0.004 && mv > quer * 0.6) { b.encalhado = Math.min(0, b.encalhado || 0); if (b.encalhes && Math.random() < dt) b.encalhes = 0; } }
     // não ficam uns dentro dos outros
     for (const c of P.atores) if (c !== b && c.vivo) { const p = pos(c), d = dist(b.pos, p); if (d < 0.6 && d > 0.001) mover(b, (b.pos.x - p.x) / d * 1.5, (b.pos.z - p.z) / d * 1.5, dt); }
     b.altura += ((agachar || aAgir ? 1.3 : 1.8) - b.altura) * Math.min(1, dt * 10);
