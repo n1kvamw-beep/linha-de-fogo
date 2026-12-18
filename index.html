@@ -36,6 +36,50 @@ canvas#cena { display: block; width: 100vw; height: 100vh; }
 #c4hud { position: absolute; right: 16px; bottom: 100px; background: #ff8a2a; color: #140a02; text-shadow: none; font-weight: 800; padding: 6px 14px; }
 body.ajogar, body.ajogar * { cursor: none; }
 #semRato { position: absolute; left: 50%; top: 84px; transform: translateX(-50%); width: min(560px, 90vw); background: rgba(150,60,0,.92); padding: 8px 14px; font-size: 13px; text-align: center; }
+
+/* ===== menu inicial (estilo menu principal clássico) ===== */
+#menu { justify-content: flex-start; background: linear-gradient(90deg, rgba(6,8,10,.88) 0%, rgba(6,8,10,.55) 34%, rgba(6,8,10,0) 62%), url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%201600%20900%22%20preserveAspectRatio%3D%22xMidYMid%20slice%22%3E%0A%3Cdefs%3E%3ClinearGradient%20id%3D%22c%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%220%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%231d2b3a%22%2F%3E%3Cstop%20offset%3D%22.45%22%20stop-color%3D%22%238a8d86%22%2F%3E%3Cstop%20offset%3D%22.72%22%20stop-color%3D%22%23e9c48a%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23f1d6a2%22%2F%3E%3C%2FlinearGradient%3E%0A%3CradialGradient%20id%3D%22s%22%20cx%3D%22.66%22%20cy%3D%22.6%22%20r%3D%22.35%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%23fff3d0%22%20stop-opacity%3D%22.95%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23fff3d0%22%20stop-opacity%3D%220%22%2F%3E%3C%2FradialGradient%3E%0A%3Cfilter%20id%3D%22b%22%3E%3CfeGaussianBlur%20stdDeviation%3D%223%22%2F%3E%3C%2Ffilter%3E%3C%2Fdefs%3E%0A%3Crect%20width%3D%221600%22%20height%3D%22900%22%20fill%3D%22url%28%23c%29%22%2F%3E%3Crect%20width%3D%221600%22%20height%3D%22900%22%20fill%3D%22url%28%23s%29%22%2F%3E%0A%3Cg%20filter%3D%22url%28%23b%29%22%3E%3Cpath%20d%3D%22M0%20610%20L130%20560%20L210%20585%20L330%20520%20L420%20540%20L470%20600%20L0%20640Z%22%20fill%3D%22%238c7557%22%2F%3E%3Cpath%20d%3D%22M820%20600%20L940%20520%20L1030%20470%20L1110%20480%20L1200%20540%20L1330%20520%20L1450%20590%20L1600%20560%20L1600%20650%20L820%20650Z%22%20fill%3D%22%239a7b58%22%2F%3E%0A%3Cpath%20d%3D%22M980%20520%20L1010%20440%20L1090%20430%20L1120%20520Z%22%20fill%3D%22%237a5f42%22%2F%3E%3C%2Fg%3E%0A%3Cpath%20d%3D%22M0%20640%20Q300%20600%20620%20650%20T1250%20640%20T1600%20630%20L1600%20900%20L0%20900Z%22%20fill%3D%22%23b48a55%22%2F%3E%0A%3Cpath%20d%3D%22M0%20720%20Q400%20670%20800%20730%20T1600%20700%20L1600%20900%20L0%20900Z%22%20fill%3D%22%238f6a3f%22%2F%3E%0A%3Cpath%20d%3D%22M0%20800%20Q500%20760%20900%20810%20T1600%20790%20L1600%20900%20L0%20900Z%22%20fill%3D%22%235f4528%22%2F%3E%0A%3Cg%20transform%3D%22translate%281030%20215%29%20scale%281.05%29%22%20fill%3D%22%23171512%22%3E%3Cellipse%20cx%3D%22215%22%20cy%3D%2288%22%20rx%3D%2244%22%20ry%3D%2250%22%2F%3E%3Cpath%20d%3D%22M168%2070%20Q215%2014%20262%2070%20L268%2084%20L162%2084Z%22%20fill%3D%22%2326231c%22%2F%3E%0A%3Cpath%20d%3D%22M140%20150%20L290%20150%20L345%20480%20L405%20540%20L405%20640%20L90%20640%20L60%20520%20L110%20470Z%22%2F%3E%3Cpath%20d%3D%22M130%20190%20L340%20150%20L360%20190%20L170%20245Z%22%20fill%3D%22%2326231c%22%2F%3E%0A%3Crect%20x%3D%22-60%22%20y%3D%22248%22%20width%3D%22430%22%20height%3D%2226%22%20rx%3D%228%22%20transform%3D%22rotate%28-24%20150%20260%29%22%2F%3E%3Crect%20x%3D%22238%22%20y%3D%22170%22%20width%3D%22150%22%20height%3D%2226%22%20rx%3D%228%22%20transform%3D%22rotate%28-42%20300%20200%29%22%2F%3E%3C%2Fg%3E%0A%3Crect%20width%3D%221600%22%20height%3D%22900%22%20fill%3D%22%23000%22%20opacity%3D%22.08%22%2F%3E%3C%2Fsvg%3E") center/cover; padding: 0; align-items: stretch; }
+#menu .painel { background: none; border: 0; width: min(420px, 100%); padding: 9vh 0 0 7vw; overflow: visible; display: flex; flex-direction: column; }
+#menu .mpTit { font-size: 17px; font-weight: 800; letter-spacing: 1px; color: #fff; text-transform: uppercase; padding-bottom: 6px; border-bottom: 1px solid rgba(255,255,255,.55); margin-bottom: 14px; width: 290px; max-width: 100%; }
+#menu .mi { display: block; background: none; border: 0; padding: 5px 0; text-align: left; font-size: 15px; font-weight: 600; letter-spacing: .5px; color: #e4dfd0; text-shadow: 0 1px 4px rgba(0,0,0,.8); }
+#menu .mi:hover, #menu .mi.ativo { color: #fff; border: 0; text-decoration: none; }
+#menu .mi:hover::before, #menu .mi.ativo::before { content: "▸ "; color: #ff8a2a; margin-left: -14px; }
+#menu .mpSep { border: 0; border-top: 1px dotted rgba(255,255,255,.5); margin: 10px 0; width: 290px; max-width: 100%; }
+#menu .logo { position: absolute; left: 7vw; bottom: 7vh; display: flex; align-items: center; gap: 12px; color: #fff; text-shadow: 0 2px 8px rgba(0,0,0,.8); }
+#menu .logo b { display: block; font-size: clamp(26px, 5vw, 46px); font-style: italic; letter-spacing: 1px; text-transform: uppercase; line-height: 1; }
+#menu .logo small { letter-spacing: 6px; font-size: 11px; color: #ffcf9a; }
+#rapido { position: absolute; right: 5vw; top: 50%; transform: translateY(-50%); width: min(400px, 88vw); background: rgba(14,18,24,.88); border: 1px solid #36465a; border-top: 3px solid #ff8a2a; padding: 16px; }
+#rapido h2 { margin-bottom: 8px; }
+@media (max-width: 900px) { #menu:has(#rapido:not(.oculto)) .logo { display: none; } }
+@media (max-width: 700px) { #menu { background-position: 70% center; } #menu .painel { padding: 6vh 0 0 6vw; } #rapido { right: 3vw; left: 3vw; width: auto; top: auto; bottom: 3vh; transform: none; max-height: 62vh; overflow-y: auto; } #menu .logo { bottom: auto; top: 3vh; left: auto; right: 5vw; } #menu .logo b { font-size: 22px; } }
+/* ===== sala multijogador (estilo lobby privado) ===== */
+#sala { background: radial-gradient(ellipse at 50% 0%, #26323f 0%, #10151b 70%); align-items: stretch; justify-content: stretch; padding: 0; overflow-y: auto; }
+#sala .quadro { width: 100%; max-width: 1180px; margin: 0 auto; padding: 12px 14px 18px; display: flex; flex-direction: column; gap: 10px; }
+#sala .topo { display: flex; align-items: center; gap: 10px; border-bottom: 1px solid #36465a; padding-bottom: 8px; }
+#sala .topo .voltar { background: none; border: 0; color: #ffd23a; font-size: 26px; padding: 0 6px; }
+#sala .topo h1 { font-size: 20px; letter-spacing: 2px; }
+#sala .cartao { background: rgba(20,26,34,.85); border: 1px solid #2b3643; padding: 14px; max-width: 460px; margin: 6vh auto 0; width: 100%; }
+#rdSala { display: grid; grid-template-columns: 190px 1fr 210px; gap: 14px; align-items: start; }
+#rdSala .lado { display: flex; flex-direction: column; gap: 8px; }
+#rdSala .cxs { background: rgba(20,26,34,.85); border: 1px solid #2b3643; padding: 8px 10px; font-size: 13px; }
+#rdSala .cxs h3 { font-size: 11px; letter-spacing: 1.5px; color: #8fa0b3; margin-bottom: 6px; text-transform: uppercase; }
+#rdSala .cxs select { width: 100%; padding: 6px; font-size: 13px; }
+#rdSala .idsala { font-size: 22px; font-weight: 800; letter-spacing: 6px; color: #ffd23a; text-align: center; padding: 6px; background: rgba(0,0,0,.35); border: 1px solid #36465a; }
+#rdSala .ladoBt button { width: 100%; font-size: 12px; padding: 9px 6px; }
+.eqTitulo { display: flex; align-items: center; gap: 10px; font-size: 13px; font-weight: 800; letter-spacing: 3px; text-transform: uppercase; margin: 2px 0 6px; }
+.eqTitulo i { flex: 1; height: 3px; background: linear-gradient(90deg, var(--cor), transparent); }
+.eqTitulo.a { --cor: #3b82f6; color: #7fb1ff; } .eqTitulo.b { --cor: #ef4444; color: #ff8d8d; }
+.fila { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
+.slot { position: relative; aspect-ratio: 1; background: rgba(6,9,12,.85) url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20100%20100%22%3E%3Ccircle%20cx%3D%2250%22%20cy%3D%2238%22%20r%3D%2217%22%20fill%3D%22%233b4655%22%2F%3E%3Cpath%20d%3D%22M14%20100%20Q14%2064%2050%2064%20Q86%2064%2086%20100Z%22%20fill%3D%22%233b4655%22%2F%3E%3C%2Fsvg%3E") center 30%/70% no-repeat; border: 2px solid #26303c; cursor: pointer; min-width: 0; }
+.slot:hover { border-color: #ffd23a; }
+.slot.h { border-color: #cfd6df; } .slot.eu { border-color: #ffd23a; box-shadow: 0 0 10px rgba(255,210,58,.45); }
+.slot.v { opacity: .45; } .slot.b .nm { color: #ff8a2a; }
+.slot .nm { position: absolute; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,.65); font-size: clamp(9px, 1.5vw, 13px); font-weight: 700; text-align: center; padding: 3px 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; letter-spacing: .5px; }
+.slot .x { position: absolute; right: 2px; top: 2px; width: 22px; height: 22px; line-height: 20px; text-align: center; background: rgba(0,0,0,.75); border: 1px solid #55657a; font-size: 12px; border-radius: 50%; }
+.slot .x:hover { border-color: #ff8a2a; color: #ff8a2a; }
+.vs { align-self: center; justify-self: center; width: 54px; height: 48px; display: flex; align-items: center; justify-content: center; font-size: 20px; font-weight: 900; font-style: italic; background: #1b2530; clip-path: polygon(25% 0, 75% 0, 100% 50%, 75% 100%, 25% 100%, 0 50%); margin: 6px auto; }
+#rdComecar, #rdEntrarJogo { background: #ffd23a; border-color: #ffd23a; color: #1a1400; font-size: 20px; font-weight: 900; padding: 16px 10px; letter-spacing: 3px; width: 100%; }
+@media (max-width: 860px) { #rdSala { grid-template-columns: 1fr; } #rdSala .esq { order: 2; } #rdSala .dir { order: 3; } #rdSala .meio { order: 1; } .slot .x { width: 18px; height: 18px; line-height: 16px; } }
 .ecra { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; background: rgba(8,11,15,.82); z-index: 20; padding: 12px; }
 .painel { width: min(620px, 100%); max-height: 100%; overflow-y: auto; background: #151b23; border: 1px solid #2b3643; border-top: 4px solid #ff8a2a; padding: 22px; }
 h1 { font-size: 34px; letter-spacing: 4px; text-transform: uppercase; }
@@ -150,39 +194,56 @@ body.toque #slots, body.toque #semRato { display: none !important; }
 <div id="rodar" class="oculto">Roda o telemóvel para a horizontal para jogar</div>
 
 <div id="menu" class="ecra"><div class="painel">
-  <h1>Linha de Fogo</h1>
-  <p class="sub">FPS tático 5 contra 5</p>
-  <label class="campo">Modo<select id="selModo"><option value="comp">Competitivo (bomba)</option><option value="treino">Treino</option></select></label>
+  <div class="mpTit">Menu principal</div>
+  <button class="mi" id="btJogar">Jogar</button>
+  <button class="mi" id="btMulti">Multijogador</button>
+  <button class="mi" id="btTreino">Treino de tiro</button>
+  <hr class="mpSep">
+  <button class="mi" id="btConfMenu">Configurações</button>
+  <div class="logo"><svg width="64" height="44" viewBox="0 0 64 44" fill="#fff"><path d="M32 4 L38 14 L52 8 L46 18 L62 18 L40 30 L32 42 L24 30 L2 18 L18 18 L12 8 L26 14Z" opacity=".95"/></svg><div><b>Linha de Fogo</b><small>FPS TÁTICO</small></div></div>
+</div>
+<div id="rapido" class="oculto">
+  <h2>Partida rápida</h2>
+  <p class="sub" style="margin-bottom:6px">Tu e os bots, 5 contra 5</p>
+  <input type="hidden" id="selModo" value="comp">
   <label class="campo">Mapa<select id="selMapa"><option value="armazem">Armazém Industrial</option><option value="cidade">Cidade Deserta</option><option value="base">Base Militar</option><option value="deserto">Deserto de Fogo</option></select></label>
   <p id="mapaDesc" style="font-size:12px;color:#8fa0b3;margin:-4px 0 10px"></p>
   <label class="campo">Equipa<select id="selEquipa"><option value="A">Atacantes</option><option value="B">Defensores</option></select></label>
   <label class="campo">Dificuldade<select id="selNivel"><option value="facil">Fácil</option><option value="medio" selected>Médio</option><option value="dificil">Difícil</option></select></label>
   <label class="campo">Partida<select id="selRondas"><option value="13">Curta: ganha quem fizer 7</option><option value="24">Longa: ganha quem fizer 13</option></select></label>
-  <div class="botoes"><button class="principal" id="btJogar">Jogar</button><button id="btMulti">Multijogador</button><button id="btConfMenu">Configurações</button></div>
+  <div class="botoes"><button class="principal" id="btIniciar">Iniciar</button></div>
 </div></div>
 
-<div id="sala" class="ecra oculto"><div class="painel">
-  <h1>Multijogador</h1><p class="sub">Tu e os teus amigos (até 5) contra os bots</p>
-  <label class="campo">O teu nome<input id="rdNome" maxlength="12" value="Jogador"></label>
-  <div id="rdInicio">
+<div id="sala" class="ecra oculto"><div class="quadro">
+  <div class="topo"><button class="voltar" id="rdVoltar">◀</button><h1>Multijogador privado</h1></div>
+  <div id="rdInicio" class="cartao">
+    <label class="campo">O teu nome<input id="rdNome" maxlength="12" value="Jogador"></label>
     <div class="botoes"><button class="principal" id="rdCriar">Criar sala</button></div>
-    <label class="campo">Código<input id="rdCodigo" maxlength="4" placeholder="ABCD" style="text-transform:uppercase"></label>
-    <div class="botoes"><button id="rdEntrar">Entrar numa sala</button></div>
+    <label class="campo" style="margin-top:16px">Código<input id="rdCodigo" maxlength="4" placeholder="ABCD" style="text-transform:uppercase"></label>
+    <div class="botoes" style="margin-top:8px"><button id="rdEntrar">Entrar numa sala</button></div>
   </div>
   <div id="rdSala" class="oculto">
-    <p style="text-align:center">Código da sala<br><b id="rdCod" style="font-size:38px;letter-spacing:8px;color:#ffb26b"></b></p>
-    <p style="font-size:12px;color:#8fa0b3;text-align:center">Diz o código aos amigos. Quem entra joga na tua equipa.</p>
-    <ul id="rdLista" style="margin:8px 0 12px 18px"></ul>
-    <div id="rdConfig">
-      <label class="campo">Mapa<select id="rdMapa"></select></label>
-      <label class="campo">Equipa<select id="rdEquipa"></select></label>
-      <label class="campo">Dificuldade<select id="rdNivel"></select></label>
-      <label class="campo">Partida<select id="rdRondas"></select></label>
+    <div class="lado esq">
+      <div class="idsala" id="rdCod"></div>
+      <div class="cxs"><h3>Definições da partida</h3>
+        <label class="campo" style="display:block;margin:4px 0">Mapa<select id="rdMapa"></select></label>
+        <label class="campo" style="display:block;margin:4px 0">Partida<select id="rdRondas"></select></label>
+        <label class="campo" style="display:block;margin:4px 0">Dificuldade dos bots<select id="rdNivel"></select></label>
+      </div>
+      <div class="cxs ladoBt" id="rdBotsBt"><h3>Bots</h3><button id="rdSemBots">Remover todos os bots</button><button id="rdComBots" style="margin-top:6px">Adicionar bots aos vazios</button></div>
     </div>
-    <div class="botoes"><button class="principal" id="rdComecar">Começar</button><button class="principal oculto" id="rdEntrarJogo">Entrar na partida</button></div>
+    <div class="meio">
+      <div class="eqTitulo a">Atacantes<i></i></div><div class="fila" id="rdEqA"></div>
+      <div class="vs">VS</div>
+      <div class="eqTitulo b">Defensores<i></i></div><div class="fila" id="rdEqB"></div>
+      <p id="rdInfo" style="font-size:12px;color:#8fa0b3;margin-top:8px;text-align:center"></p>
+    </div>
+    <div class="lado dir">
+      <div class="cxs"><h3>Convidar amigos</h3><p style="font-size:12px;color:#c5cfdb">Diz o código aos amigos. Cada um escolhe o lugar clicando num quadrado, na equipa que quiser.</p></div>
+      <button id="rdComecar">Começar</button><button id="rdEntrarJogo" class="oculto">Entrar na partida</button>
+    </div>
   </div>
   <p id="rdEstado" style="color:#ffb26b;min-height:18px;text-align:center"></p>
-  <div class="botoes"><button id="rdVoltar">Voltar</button></div>
 </div></div>
 
 <div id="pausa" class="ecra oculto"><div class="painel">
@@ -1437,18 +1498,18 @@ const Partida = (() => {
     b.modelo = Modelos.robo(b.lado === "T"); b.g.add(b.modelo.g); if (b.arma) { try { b.modelo.trocar(b.arma); } catch (e) {} }
   }
 
-  function iniciar(ladoJogador, nivel, rondas, convidados) {
+  function iniciar(ladoJogador, nivel, rondas, cfg) {
     terminar();
     P.ativa = true; P.nivel = NIVEIS[nivel] || NIVEIS.medio; P.vitoria = rondas === 13 ? 7 : 13; P.ronda = 0; P.pontos = { nos: 0, eles: 0 };
     P.eu = { nome: "Tu", time: "nos", lado: ladoJogador, jogador: true, vida: 100, vivo: true, abates: 0, mortes: 0, kit: false, armadura: 0, capacete: false, dinheiro: REGRAS.inicio };
     P.derrotas = { nos: 0, eles: 0 }; Armas.perderTudo(); Armas.disparos = Armas.acertos = 0;
-    const conv = convidados || [];
-    P.modo = convidados ? "anfitriao" : "solo"; P.sons = []; P.eventos = []; P.eu.id = "host"; P.ultimaRonda = null;
-    P.bots = [...NOMES.nos.slice(0, 4 - conv.length).map(n => criarBot(n, "nos")), ...NOMES.eles.map(n => criarBot(n, "eles"))];
+    const conv = cfg ? cfg.amigos : [], nbNos = cfg ? cfg.botsNos : 4, nbEles = cfg ? cfg.botsEles : 5, oposto = ladoJogador === "T" ? "CT" : "T";
+    P.modo = cfg ? "anfitriao" : "solo"; P.sons = []; P.eventos = []; P.eu.id = "host"; P.ultimaRonda = null;
+    P.bots = [...NOMES.nos.slice(0, nbNos).map(n => criarBot(n, "nos")), ...NOMES.eles.slice(0, nbEles).map(n => criarBot(n, "eles"))];
     P.bots.forEach((b, i) => b.id = "b" + i);
-    P.amigos = conv.map(c => { const b = criarBot(c.nome, "nos"); Object.assign(b, { id: c.id, remoto: true, usar: false, arma: "pistola", alvoPos: new THREE.Vector3(), alvoYaw: 0, alvoAlt: 1.8, vel: 0, contacto: P.relogio, cs: 0, queda: 0, flashT: 0, passos: 0 }); return b; });
-    P.bots.forEach(b => b.lado = b.time === "nos" ? ladoJogador : ladoJogador === "T" ? "CT" : "T");
-    P.amigos.forEach(b => b.lado = ladoJogador);
+    P.amigos = conv.map(c => { const b = criarBot(c.nome, c.time); Object.assign(b, { id: c.id, remoto: true, usar: false, arma: "pistola", alvoPos: new THREE.Vector3(), alvoYaw: 0, alvoAlt: 1.8, vel: 0, contacto: P.relogio, cs: 0, queda: 0, flashT: 0, passos: 0 }); return b; });
+    P.bots.forEach(b => b.lado = b.time === "nos" ? ladoJogador : oposto);
+    P.amigos.forEach(b => b.lado = b.time === "nos" ? ladoJogador : oposto);
     P.atores = [P.eu, ...P.bots, ...P.amigos]; [...P.bots, ...P.amigos].forEach(vestirBot); Armas.vestir(ladoJogador === "T" ? "A" : "B");
     novaRonda();
   }
@@ -1491,6 +1552,7 @@ const Partida = (() => {
 
   function novaRonda() {
     P.amigos.filter(a => a.ausente).forEach(a => cena.remove(a.g)); P.amigos = P.amigos.filter(a => !a.ausente); P.atores = P.atores.filter(a => !a.ausente);
+    if (!P.atores.some(a => a.lado === "T") || !P.atores.some(a => a.lado === "CT")) { if (P.modo === "anfitriao") { evt({ k: "fim" }); Rede.forcar(); } Jogo.fimPartida(); return; }
     const reset = [], spawns = {};
     P.ronda++;
     // troca de lados a meio, como no CS2
@@ -1588,7 +1650,7 @@ const Partida = (() => {
     v.vivo = false; v.mortes++;
     if (autor && autor !== v) { autor.abates++; pagar(autor, armaId === "granada" ? 300 : (ARMAS[armaId] || { premio: 300 }).premio); }
     { const tx = v.nome + (armaId ? " · " + (armaId === "granada" ? "Granada" : ARMAS[armaId].nome) : ""), nosso = !!(autor && autor.time === "nos");
-      UI.abate(autor ? autor.nome : "C4", tx, zona === "cabeca", nosso); evt({ k: "abate", a: autor ? autor.nome : "C4", v: tx, hs: zona === "cabeca" ? 1 : 0, n: nosso ? 1 : 0 }); }
+      UI.abate(autor ? autor.nome : "C4", tx, zona === "cabeca", nosso); evt({ k: "abate", a: autor ? autor.nome : "C4", v: tx, hs: zona === "cabeca" ? 1 : 0, n: nosso ? 1 : 0, at: autor ? autor.time : "" }); }
     if (P.portador === v) { P.portador = null; const p = pos(v); P.caida = Nav.ajustar(p.x, p.z); c4.position.set(P.caida.x, Mapa.altura(P.caida.x, P.caida.z), P.caida.z); c4.visible = true; if (v.lado === P.eu.lado) UI.faixa("C4 caída", "Alguém tem de a apanhar", 2); }
     if (P.accao && P.accao.quem === v) P.accao = null;
     if (v.jogador) { v.kit = false; v.armadura = 0; v.capacete = false; Loja.fechar(); UI.faixa("Morreste", "Clica para mudar de colega", 3); }
@@ -1630,7 +1692,7 @@ const Partida = (() => {
     P.derrotas[time] = Math.max(0, P.derrotas[time] - 1);
     const consolo = Math.min(3400, 1400 + 500 * P.derrotas[outro]) + (lado === "CT" && P.plantada ? 600 : 0); P.derrotas[outro] = Math.min(4, P.derrotas[outro] + 1);
     P.atores.forEach(a => pagar(a, a.time === time ? premio : consolo));
-    anunciar(lado === "T" ? "Atacantes vencem" : "Defensores vencem", motivo, 5, time === "nos");
+    anunciar(lado === "T" ? "Atacantes vencem" : "Defensores vencem", motivo, 5, time === "nos", time);
   }
 
   // ---- IA ----
@@ -1912,14 +1974,14 @@ const Partida = (() => {
     const l = vivos(P.eu.lado).filter(a => !a.jogador); if (!l.length) return null;
     return l[P.espectado % l.length];
   }
-  const malhasInimigas = () => P.bots.filter(b => b.vivo && b.lado !== P.eu.lado).flatMap(b => b.malhas);
+  const malhasInimigas = () => P.bots.concat(P.amigos).filter(b => b.vivo && b.lado !== P.eu.lado).flatMap(b => b.malhas);
 
 
   // ---- multijogador ----
   function r1(n) { return Math.round(n * 10) / 10; }
   function r2(n) { return Math.round(n * 100) / 100; }
   function evt(e) { if (P.modo === "anfitriao") P.eventos.push(e); }
-  function anunciar(t, x, d, som) { UI.faixa(t, x, d); Som.anuncio(!!som); evt({ k: "faixa", t, x, d, s: som ? 1 : 0 }); }
+  function anunciar(t, x, d, som, w) { UI.faixa(t, x, d); Som.anuncio(!!som); evt({ k: "faixa", t, x, d, s: som ? 1 : 0, w: w || "" }); }
   function idArma(a) {
     if (a.jogador) { const sl = Armas.slot; return sl === "faca" ? "faca" : sl === "granada" ? (Armas.inv.pistola || "pistola") : (Armas.inv[sl] || "pistola"); }
     return a.arma || "pistola";
@@ -1934,8 +1996,8 @@ const Partida = (() => {
     if (a.arma !== m.arma && (ARMAS[m.arma])) { a.arma = m.arma; try { a.modelo.trocar(m.arma); } catch (e) {} }
   }
   function golpeAmigo(m) {
-    const a = achar(m.de), bot = P.bots.find(b => b.id === m.b);
-    if (!a || !a.vivo || !bot || !bot.vivo || bot.lado === a.lado || P.fase === "congelar" || !ARMAS[m.a]) return;
+    const a = achar(m.de), bot = P.atores.find(b => b.id === m.b);
+    if (!a || !a.vivo || !bot || bot === a || !bot.vivo || bot.lado === a.lado || P.fase === "congelar" || !ARMAS[m.a]) return;
     if (!["cabeca", "corpo", "pernas"].includes(m.z)) return;
     ferir(bot, m.z, Math.min(250, Math.max(1, +m.d || 1)), a, m.a);
   }
@@ -1983,7 +2045,7 @@ const Partida = (() => {
       const p = pos(a), jog = a.jogador;
       return [a.id, r2(p.x), r2(p.y || 0), r2(p.z), r2(jog ? Jogador.yaw + Math.PI : a.yaw), r2(altura(a)), a.vivo ? 1 : 0, a.vida, idArma(a),
         r1(jog ? Math.hypot(Jogador.vel.x, Jogador.vel.z) : (a.vel || 0)), (!jog && a.flashT > 0) ? 1 : 0,
-        (a.lado !== lado && a.vistoPor === lado && P.relogio - a.visto < 1.2) ? 1 : 0, a.abates, a.mortes, a.dinheiro, a.kit ? 1 : 0];
+        ((a.vistoPor === "T" && P.relogio - a.visto < 1.2) ? 1 : 0) | ((a.vistoPor === "CT" && P.relogio - a.visto < 1.2) ? 2 : 0), a.abates, a.mortes, a.dinheiro, a.kit ? 1 : 0];
     };
     const f = { f: P.fase, tm: r1(P.t), r: P.ronda, p: [P.pontos.nos, P.pontos.eles], po: P.portador ? P.portador.id : null,
       ca: P.caida ? [r1(P.caida.x), r1(P.caida.z)] : null, pa: P.plantada ? [r1(P.plantada.x), r1(P.plantada.z), r1(P.plantada.t), P.plantada.zona] : null,
@@ -1997,12 +2059,13 @@ const Partida = (() => {
   function iniciarCliente(info) {
     terminar();
     P.ativa = true; P.modo = "cliente"; P.vitoria = info.vitoria; P.ronda = 0; P.pontos = { nos: 0, eles: 0 }; P.derrotas = { nos: 0, eles: 0 }; P.nivel = NIVEIS.medio;
-    P.eu = { id: info.id, nome: info.nome, time: "nos", lado: info.lado, jogador: true, vida: 100, vivo: true, abates: 0, mortes: 0, kit: false, armadura: 0, capacete: false, dinheiro: REGRAS.inicio };
+    const meu = info.atores.find(x => x.id === info.id) || { time: "nos", lado: info.lado }; P.meuTime = meu.time; const rel = t => t === P.meuTime ? "nos" : "eles";
+    P.eu = { id: info.id, nome: info.nome, time: "nos", lado: meu.lado, jogador: true, vida: 100, vivo: true, abates: 0, mortes: 0, kit: false, armadura: 0, capacete: false, dinheiro: REGRAS.inicio };
     Armas.perderTudo(); Armas.disparos = Armas.acertos = 0; P.csEnviado = 0; c4Explodiu = false;
     P.bots = info.atores.filter(x => x.id !== info.id).map(x => {
-      const b = criarBot(x.nome, x.time); Object.assign(b, { id: x.id, espelho: true, lado: x.lado, alvoPos: new THREE.Vector3(), alvoYaw: 0, alvoAlt: 1.8, vel: 0, arma: "pistola", queda: 0, flashT: 0 }); return b;
+      const b = criarBot(x.nome, rel(x.time)); Object.assign(b, { id: x.id, espelho: true, lado: x.lado, alvoPos: new THREE.Vector3(), alvoYaw: 0, alvoAlt: 1.8, vel: 0, arma: "pistola", queda: 0, flashT: 0 }); return b;
     });
-    P.atores = [P.eu, ...P.bots]; P.bots.forEach(vestirBot); Armas.vestir(info.lado === "T" ? "A" : "B");
+    P.atores = [P.eu, ...P.bots]; P.bots.forEach(vestirBot); Armas.vestir(meu.lado === "T" ? "A" : "B");
     P.fase = "congelar"; P.t = REGRAS.congelar; P.plantada = P.caida = P.accao = P.portador = null; P.espectado = 0;
   }
   function ferirCliente(v, zona, base, autor, armaId) {
@@ -2026,8 +2089,8 @@ const Partida = (() => {
         }
         Efeitos.limpar(); Granadas.limpar(); P.espectado = 0; Loja.fechar(true); break;
       }
-      case "faixa": UI.faixa(e.t, e.x, e.d); Som.anuncio(!!e.s); break;
-      case "abate": UI.abate(e.a, e.v, !!e.hs, !!e.n); break;
+      case "faixa": UI.faixa(e.t, e.x, e.d); Som.anuncio(e.w ? e.w === P.meuTime : !!e.s); break;
+      case "abate": UI.abate(e.a, e.v, !!e.hs, e.at ? e.at === P.meuTime : !!e.n); break;
       case "dano": if (e.id === P.eu.id) UI.levarDano(e.de ? { x: e.de[0], z: e.de[1] } : null, e.d); break;
       case "explosao": if (P.plantada) { c4Explodiu = true; bola.position.set(P.plantada.x, 0.5, P.plantada.z); bola.visible = true; explosaoT = 0.9; c4.visible = false; luzC4.intensity = 0; Som.explosao(); Armas.tremor = 6; } break;
       case "gr": if (e.de !== P.eu.id && GRANADAS[e.tp]) Granadas.lancar(e.tp, new THREE.Vector3(...e.o), new THREE.Vector3(...e.v), null); break;
@@ -2040,7 +2103,7 @@ const Partida = (() => {
     for (const k of s.sn || []) if (k[5] !== P.eu.id && SONS[k[0]]) emissor({ x: k[2], z: k[3] }, k[4], () => SONS[k[0]](k[1]));
     if (!s.p) return;
     const quem = id => id === P.eu.id ? P.eu : P.bots.find(b => b.id === id);
-    P.fase = s.f; P.t = s.tm; P.ronda = s.r; P.pontos.nos = s.p[0]; P.pontos.eles = s.p[1];
+    P.fase = s.f; P.t = s.tm; P.ronda = s.r; P.pontos.nos = P.meuTime === "eles" ? s.p[1] : s.p[0]; P.pontos.eles = P.meuTime === "eles" ? s.p[0] : s.p[1];
     P.portador = s.po ? quem(s.po) : null;
     P.caida = s.ca ? { x: s.ca[0], z: s.ca[1] } : null;
     P.plantada = s.pa ? { x: s.pa[0], z: s.pa[1], t: s.pa[2], zona: s.pa[3] } : null;
@@ -2053,7 +2116,7 @@ const Partida = (() => {
       b.alvoPos.set(l[1], l[2], l[3]); b.alvoYaw = l[4]; b.alvoAlt = l[5]; b.vida = l[7]; b.vel = l[9]; b.mexe = l[9] > 0.3; if (l[10]) b.flashT = 0.05;
       if (b.vivo && !l[6]) b.queda = 0; b.vivo = !!l[6];
       if (b.arma !== l[8]) { b.arma = l[8]; try { b.modelo.trocar(l[8]); } catch (e) {} }
-      if (l[11]) { b.vistoPor = P.eu.lado; b.visto = P.relogio; }
+      if (l[11] & (P.eu.lado === "T" ? 1 : 2)) { b.vistoPor = P.eu.lado; b.visto = P.relogio; }
       b.abates = l[12]; b.mortes = l[13]; b.dinheiro = l[14]; b.kit = !!l[15];
     }
     const y = s.yo && s.yo[P.eu.id];
@@ -2328,7 +2391,7 @@ const Jogo = (() => {
     if (Mapa.carregar($("selMapa").value)) { Nav.reconstruir(); Alvos.definir(Mapa.alvos); Efeitos.limpar(); }
     Som.iniciar(); Som.mapa(Mapa.atual); Partida.terminar(); Granadas.limpar(); Efeitos.limpar(); UI.reiniciar(); Armas.reiniciar(); J.tempo = 0; largarTudo();
     if ($("selModo").value === "treino") { Jogador.nascer(eq); Armas.vestir(eq); Alvos.vestir(eq); Alvos.reiniciar(); Alvos.mostrar(true); }
-    else { Alvos.mostrar(false); Partida.iniciar(eq === "A" ? "T" : "CT", $("selNivel").value, +$("selRondas").value, Rede.papel === "anfitriao" ? Rede.convidados() : undefined); if (Rede.papel === "anfitriao") Rede.anunciarInicio(); }
+    else { Alvos.mostrar(false); Partida.iniciar(eq === "A" ? "T" : "CT", $("selNivel").value, +$("selRondas").value, Rede.papel === "anfitriao" ? Rede.cfgPartida() : undefined); if (Rede.papel === "anfitriao") Rede.anunciarInicio(); }
     J.continuar();
   };
   J.comecarCliente = info => {
@@ -2606,7 +2669,7 @@ const Rede = (() => {
   const SUPA_URL = "https://vdbluyzooaqutrfylepq.supabase.co";
   const SUPA_CHAVE = "sb_publishable_bUxjtuoQ0fsmVZ3zeDEG_A_r9Uz8SBa"; // chave pública (feita para ir no navegador)
   const R = { ativa: false, papel: null, codigo: null, id: null, nome: "Jogador", pares: {}, host: null, inicio: null, noJogo: false,
-    mock: /[#&]mock\b/.test(location.hash), cs: 0 };
+    mock: /[#&]mock\b/.test(location.hash), cs: 0, slots: null, cfg: { mapa: "armazem", rondas: "13", nivel: "medio" } };
   let cliente = null, canal = null, bc = null, enviarBruto = null, batida = null, acum = 0, ultimoSnap = 0;
   const r1 = n => Math.round(n * 10) / 10, r2 = n => Math.round(n * 100) / 100;
   const agora = () => performance.now();
@@ -2639,7 +2702,7 @@ const Rede = (() => {
   const novoId = () => Math.random().toString(36).slice(2, 8);
   function entrarCanal(codigo, papel) {
     R.id = papel === "anfitriao" ? "host" : "j" + novoId(); R.papel = papel; R.codigo = codigo; R.nome = ($("rdNome").value || "Jogador").trim().slice(0, 12) || "Jogador";
-    R.pares = {}; R.host = null; R.inicio = null; R.noJogo = false; R.cs = 0;
+    R.pares = {}; R.host = null; R.inicio = null; R.noJogo = false; R.cs = 0; R.slots = papel === "anfitriao" ? novosSlots() : null;
     estado("A ligar ao servidor…");
     return abrir(codigo).then(() => {
       R.ativa = true; estado("");
@@ -2663,13 +2726,35 @@ const Rede = (() => {
     cliente = canal = bc = null; R.ativa = false; R.papel = null; R.noJogo = false; R.pares = {}; R.host = null; R.inicio = null;
   }
   R.sair = () => { if (R.ativa) enviar({ t: "adeus", de: R.id }); sairCanal(); $("rdInicio").classList.remove("oculto"); $("rdSala").classList.add("oculto"); };
-  const convidados = () => Object.entries(R.pares).filter(([, p]) => agora() - p.t < 4000).slice(0, 4).map(([id, p]) => ({ id, nome: p.nome }));
-  R.convidados = convidados;
+  // ----- lugares: A = Atacantes, B = Defensores; cada lugar é humano (h), bot (b) ou vazio (v) -----
+  const novosSlots = () => ({ A: [{ k: "h", id: "host", nome: R.nome }, { k: "b" }, { k: "b" }, { k: "b" }, { k: "b" }], B: [{ k: "b" }, { k: "b" }, { k: "b" }, { k: "b" }, { k: "b" }] });
+  const achaSlot = id => { if (!R.slots) return null; for (const e of ["A", "B"]) { const i = R.slots[e].findIndex(x => x.k === "h" && x.id === id); if (i >= 0) return [e, i]; } return null; };
+  function mover(id, e, i, nome) {
+    const dest = R.slots[e] && R.slots[e][i]; if (!dest || dest.k === "h") return false;
+    const velho = achaSlot(id); const n = nome || (velho ? R.slots[velho[0]][velho[1]].nome : "Jogador");
+    if (velho) R.slots[velho[0]][velho[1]] = { k: "v" };
+    R.slots[e][i] = { k: "h", id, nome: n }; return true;
+  }
+  function colocar(id, nome) {
+    const eh = achaSlot("host")[0];
+    for (const eq of [eh, eh === "A" ? "B" : "A"]) for (const t of ["b", "v"]) { const i = R.slots[eq].findIndex(x => x.k === t); if (i >= 0) { R.slots[eq][i] = { k: "h", id, nome }; return true; } }
+    return false;
+  }
+  const serie = sl => ({ A: sl.A.map(x => x.k === "h" ? ["h", x.id, x.nome] : [x.k]), B: sl.B.map(x => x.k === "h" ? ["h", x.id, x.nome] : [x.k]) });
+  // configuração da partida para o anfitrião
+  R.cfgPartida = () => {
+    const [eh] = achaSlot("host"), eo = eh === "A" ? "B" : "A", amigos = [], conta = (e, k) => R.slots[e].filter(x => x.k === k).length;
+    for (const e of ["A", "B"]) for (const x of R.slots[e]) if (x.k === "h" && x.id !== "host") amigos.push({ id: x.id, nome: x.nome, time: e === eh ? "nos" : "eles" });
+    return { amigos, botsNos: conta(eh, "b"), botsEles: conta(eo, "b"), ladoHost: eh === "A" ? "T" : "CT", cfg: R.cfg };
+  };
 
   function batimento() {
     if (!R.ativa) return;
     const m = { t: "oi", de: R.id, nome: R.nome, papel: R.papel };
-    if (R.papel === "anfitriao") { m.lista = [R.nome, ...convidados().map(c => c.nome)]; if (R.inicio) m.inicio = R.inicio; }
+    if (R.papel === "anfitriao") {
+      if (!R.noJogo) for (const e of ["A", "B"]) R.slots[e].forEach((x, i) => { if (x.k === "h" && x.id !== "host" && (!R.pares[x.id] || agora() - R.pares[x.id].t > 4500)) { R.slots[e][i] = { k: "v" }; delete R.pares[x.id]; } });
+      m.sl = serie(R.slots); m.cfg = R.cfg; if (R.inicio) m.inicio = R.inicio;
+    }
     enviar(m);
     if (R.papel === "anfitriao") desenharSala();
     // o anfitrião desapareceu?
@@ -2690,7 +2775,11 @@ const Rede = (() => {
     const P = Partida;
     if (R.papel === "anfitriao") {
       switch (m.t) {
-        case "oi": if (m.papel === "cliente") { if (!R.pares[m.de]) R.pares[m.de] = {}; Object.assign(R.pares[m.de], { nome: m.nome, t: agora() }); if (P.ativa) P.contacto(m.de); } break;
+        case "oi": if (m.papel === "cliente") {
+          if (!R.pares[m.de]) R.pares[m.de] = {}; Object.assign(R.pares[m.de], { nome: m.nome, t: agora() }); if (P.ativa) P.contacto(m.de);
+          if (!R.noJogo) { const a = achaSlot(m.de); if (!a) { if (colocar(m.de, m.nome)) batimento(); } else R.slots[a[0]][a[1]].nome = m.nome; }
+        } break;
+        case "slot": if (!R.noJogo && achaSlot(m.de) && (m.eq === "A" || m.eq === "B") && mover(m.de, m.eq, m.i | 0)) batimento(); break;
         case "st": P.receberEstado(m); break;
         case "hit": P.golpeAmigo(m); break;
         case "tiro": P.tiroAmigo(m); break;
@@ -2698,11 +2787,11 @@ const Rede = (() => {
         case "c4": P.largarC4Amigo(m.de); break;
         case "gr": P.granadaAmigo(m); break;
         case "pronto": if (P.ultimaRonda) enviar({ t: "snap", para: m.de, ev: [P.ultimaRonda], sn: [] }); break;
-        case "adeus": delete R.pares[m.de]; if (P.ativa) P.amigoSair(m.de); break;
+        case "adeus": delete R.pares[m.de]; if (!R.noJogo) { const a = achaSlot(m.de); if (a) { R.slots[a[0]][a[1]] = { k: "v" }; batimento(); } } if (P.ativa) P.amigoSair(m.de); break;
       }
     } else {
       if (m.t === "oi" && m.papel === "anfitriao") {
-        R.host = { nome: m.nome, lista: m.lista || [], t: agora() };
+        R.host = { nome: m.nome, sl: m.sl, cfg: m.cfg, t: agora() };
         if (m.inicio) R.inicio = m.inicio;
         desenharSala();
       } else if (m.t === "snap" && R.noJogo && P.modo === "cliente") { ultimoSnap = agora(); P.aplicarFoto(m); }
@@ -2734,21 +2823,46 @@ const Rede = (() => {
 
   // ----- ecrã da sala -----
   function mostrarSala() {
-    $("rdInicio").classList.add("oculto"); $("rdSala").classList.remove("oculto");
-    $("rdCod").textContent = R.codigo; $("rdComecar").classList.toggle("oculto", R.papel !== "anfitriao");
-    $("rdConfig").classList.toggle("oculto", R.papel !== "anfitriao"); desenharSala();
+    $("rdInicio").classList.add("oculto"); $("rdSala").classList.remove("oculto"); $("rdSala").style.display = "";
+    $("rdCod").textContent = R.codigo; const h = R.papel === "anfitriao";
+    $("rdComecar").classList.toggle("oculto", !h); $("rdBotsBt").classList.toggle("oculto", !h);
+    for (const id of ["rdMapa", "rdRondas", "rdNivel"]) $(id).disabled = !h;
+    if (h) { $("rdMapa").value = R.cfg.mapa; $("rdRondas").value = R.cfg.rondas; $("rdNivel").value = R.cfg.nivel; }
+    desenharSala();
   }
+  const limpo = t => String(t == null ? "" : t).replace(/[<>&"]/g, "");
   function desenharSala() {
     if (!R.ativa) return;
-    const lista = R.papel === "anfitriao" ? [R.nome + " (anfitrião)", ...convidados().map(c => c.nome)] : R.host ? R.host.lista.map((n, i) => n + (i === 0 ? " (anfitrião)" : "")) : [];
-    $("rdLista").innerHTML = lista.map(n => `<li>${n.replace(/[<>&]/g, "")}</li>`).join("");
-    if (R.papel === "cliente") {
+    const h = R.papel === "anfitriao", sl = h ? serie(R.slots) : R.host && R.host.sl;
+    if (!sl) return;
+    const meu = R.id;
+    for (const e of ["A", "B"]) $("rdEq" + e).innerHTML = sl[e].map((x, i) => {
+      const nm = x[0] === "h" ? limpo(x[2]) + (x[1] === "host" ? " ★" : "") : x[0] === "b" ? "BOT" : "—";
+      const bt = h && x[0] === "b" ? '<span class="x" data-a="rem">✕</span>' : h && x[0] === "v" ? '<span class="x" data-a="add">+</span>' : "";
+      return `<div class="slot ${x[0]} ${x[0] === "h" && x[1] === meu ? "eu" : ""}" data-e="${e}" data-i="${i}">${bt}<div class="nm">${nm}</div></div>`;
+    }).join("");
+    const cont = e => sl[e].filter(x => x[0] !== "v").length;
+    $("rdInfo").textContent = `${cont("A")} contra ${cont("B")}` + (cont("A") && cont("B") ? "" : " — cada equipa precisa de pelo menos um jogador ou bot");
+    if (!h && R.host && R.host.cfg) { $("rdMapa").value = R.host.cfg.mapa; $("rdRondas").value = R.host.cfg.rondas; $("rdNivel").value = R.host.cfg.nivel; }
+    if (!h) {
       const ini = R.inicio, btn = $("rdEntrarJogo");
       if (R.host && !R.noJogo) estado(ini ? "" : "À espera que o anfitrião comece…");
-      btn.classList.toggle("oculto", !ini || R.noJogo);
-      if (ini && !ini.convidados.includes(R.id)) { btn.classList.add("oculto"); estado("A partida já começou sem ti."); }
+      const dentro = ini && ini.convidados.includes(R.id);
+      btn.classList.toggle("oculto", !dentro || R.noJogo);
+      if (ini && !dentro) estado("A partida já começou sem ti.");
+      else if (!ini && !sl.A.concat(sl.B).some(x => x[0] === "h" && x[1] === meu)) estado("A sala está cheia.");
     }
   }
+  $("rdSala").onclick = ev => {
+    const el = ev.target.closest(".slot"); if (!el || R.noJogo) return;
+    const e = el.dataset.e, i = +el.dataset.i, a = ev.target.dataset.a;
+    if (R.papel === "anfitriao") {
+      if (a === "rem") R.slots[e][i] = { k: "v" }; else if (a === "add") R.slots[e][i] = { k: "b" }; else mover("host", e, i, R.nome);
+      batimento();
+    } else enviar({ t: "slot", de: R.id, eq: e, i });
+  };
+  $("rdSemBots").onclick = () => { for (const e of ["A", "B"]) R.slots[e] = R.slots[e].map(x => x.k === "b" ? { k: "v" } : x); batimento(); };
+  $("rdComBots").onclick = () => { for (const e of ["A", "B"]) R.slots[e] = R.slots[e].map(x => x.k === "v" ? { k: "b" } : x); batimento(); };
   R.anunciarInicio = () => {
     const P = Partida; P.eu.nome = R.nome;
     R.inicio = { mapa: Mapa.atual, lado: P.eu.lado, vitoria: P.vitoria, convidados: P.amigos.map(a => a.id), atores: P.atores.map(a => ({ id: a.id, nome: a.nome, time: a.time, lado: a.lado })) };
@@ -2760,13 +2874,13 @@ const Rede = (() => {
     enviar({ t: "pronto", de: R.id });
   };
   R.iniciarAnfitriao = () => {
-    // usa as opções escolhidas na sala
-    $("selMapa").value = $("rdMapa").value; $("selEquipa").value = $("rdEquipa").value; $("selNivel").value = $("rdNivel").value; $("selRondas").value = $("rdRondas").value; $("selModo").value = "comp";
-    Jogo.comecar();
+    const c = R.cfgPartida(), n = e => R.slots[e].filter(x => x.k !== "v").length;
+    if (!n("A") || !n("B")) { estado("Cada equipa precisa de pelo menos um jogador ou bot."); return; }
+    $("selMapa").value = R.cfg.mapa; $("selNivel").value = R.cfg.nivel; $("selRondas").value = R.cfg.rondas; $("selEquipa").value = c.ladoHost === "T" ? "A" : "B"; $("selModo").value = "comp";
+    estado(""); Jogo.comecar();
   };
 
-  // construção dos seletores da sala a partir dos do menu principal
-  for (const [d, o] of [["rdMapa", "selMapa"], ["rdEquipa", "selEquipa"], ["rdNivel", "selNivel"], ["rdRondas", "selRondas"]]) { $(d).innerHTML = $(o).innerHTML; $(d).value = $(o).value; }
+  for (const [d, o] of [["rdMapa", "selMapa"], ["rdRondas", "selRondas"], ["rdNivel", "selNivel"]]) { $(d).innerHTML = $(o).innerHTML; $(d).onchange = () => { R.cfg = { mapa: $("rdMapa").value, rondas: $("rdRondas").value, nivel: $("rdNivel").value }; if (R.papel === "anfitriao") batimento(); }; }
   $("btMulti").onclick = () => { $("rdEstado").textContent = ""; UI.ecra("sala"); };
   $("rdCriar").onclick = () => R.criarSala();
   $("rdEntrar").onclick = () => R.entrarSala($("rdCodigo").value);
@@ -2775,6 +2889,10 @@ const Rede = (() => {
   $("rdVoltar").onclick = () => { R.sair(); UI.ecra("menu"); };
   return R;
 })();
+
+$("btJogar").onclick = () => { $("rapido").classList.toggle("oculto"); $("btJogar").classList.toggle("ativo", !$("rapido").classList.contains("oculto")); };
+$("btIniciar").onclick = () => { $("selModo").value = "comp"; $("rapido").classList.add("oculto"); Jogo.comecar(); };
+$("btTreino").onclick = () => { $("selModo").value = "treino"; $("rapido").classList.add("oculto"); Jogo.comecar(); $("selModo").value = "comp"; };
 
 Jogo.iniciar();
 </script>
