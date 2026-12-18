@@ -100,7 +100,6 @@ button.principal:hover::after, #btIniciar:hover::after, #rdComecar:hover::after,
 @media (max-width: 700px) { #rapido { animation: none; } }
 .slot:hover { transform: translateY(-4px) scale(1.03); z-index: 2; }
 .slot:active { transform: scale(.96); }
-.slot { animation: entraSlot .4s ease both; } @keyframes entraSlot { from { opacity: 0; transform: scale(.85); } to { opacity: 1; } }
 .slot .x:hover { transform: rotate(90deg) scale(1.2); }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
 .ecra { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; background: rgba(8,11,15,.82); z-index: 20; padding: 12px; }
@@ -2846,6 +2845,7 @@ const Rede = (() => {
 
   // ----- ecrã da sala -----
   function mostrarSala() {
+    R.chave = null;
     $("rdInicio").classList.add("oculto"); $("rdSala").classList.remove("oculto"); $("rdSala").style.display = "";
     $("rdCod").textContent = R.codigo; const h = R.papel === "anfitriao";
     $("rdComecar").classList.toggle("oculto", !h); $("rdBotsBt").classList.toggle("oculto", !h);
@@ -2859,11 +2859,14 @@ const Rede = (() => {
     const h = R.papel === "anfitriao", sl = h ? serie(R.slots) : R.host && R.host.sl;
     if (!sl) return;
     const meu = R.id;
+    const chave = JSON.stringify(sl) + meu + h;
+    if (R.chave !== chave) { R.chave = chave;
     for (const e of ["A", "B"]) $("rdEq" + e).innerHTML = sl[e].map((x, i) => {
       const nm = x[0] === "h" ? limpo(x[2]) + (x[1] === "host" ? " ★" : "") : x[0] === "b" ? "BOT" : "—";
       const bt = h && x[0] === "b" ? '<span class="x" data-a="rem">✕</span>' : h && x[0] === "v" ? '<span class="x" data-a="add">+</span>' : "";
       return `<div class="slot ${x[0]} ${x[0] === "h" && x[1] === meu ? "eu" : ""}" data-e="${e}" data-i="${i}">${bt}<div class="nm">${nm}</div></div>`;
     }).join("");
+    }
     const cont = e => sl[e].filter(x => x[0] !== "v").length;
     $("rdInfo").textContent = `${cont("A")} contra ${cont("B")}` + (cont("A") && cont("B") ? "" : " — cada equipa precisa de pelo menos um jogador ou bot");
     if (!h && R.host && R.host.cfg) { $("rdMapa").value = R.host.cfg.mapa; $("rdRondas").value = R.host.cfg.rondas; $("rdNivel").value = R.host.cfg.nivel; }
