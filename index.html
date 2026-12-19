@@ -133,12 +133,12 @@ kbd { background: #0e131a; border: 1px solid #36465a; padding: 1px 7px; border-r
 #cxVida { left: 16px; bottom: 16px; display: flex; gap: 26px; }
 #cxMunicao { right: 16px; bottom: 16px; text-align: right; }
 #cxTempo { left: 50%; top: 10px; transform: translateX(-50%); text-align: center; font-size: 22px; }
-#radar { position: absolute; left: 14px; top: 14px; border: 1px solid #3a4a5e; background: rgba(10,14,19,.7); }
+#radar { position: absolute; left: 14px; top: 14px; width: 170px; height: 170px; border-radius: 50%; border: 2px solid #3a4a5e; background: radial-gradient(circle, rgba(18,24,31,.82) 0%, rgba(10,14,19,.7) 100%); box-shadow: 0 0 0 1px rgba(0,0,0,.6), 0 4px 14px rgba(0,0,0,.5); }
 #abates { position: absolute; right: 14px; top: 14px; text-align: right; font-size: 13px; }
 #abates div { background: rgba(10,14,19,.7); padding: 4px 10px; margin-bottom: 4px; border-right: 3px solid #ff8a2a; }
 #aviso { position: absolute; left: 50%; top: 62%; transform: translateX(-50%); font-size: 15px; font-weight: 600; text-align: center; }
 #ponto { position: absolute; left: 50%; top: 50%; width: 4px; height: 4px; margin: -2px; border-radius: 50%; background: #ff3b30; box-shadow: 0 0 5px #ff3b30; opacity: 0; }
-#fps { position: absolute; left: 14px; top: 224px; font-size: 12px; color: #6dff9c; }
+#fps { position: absolute; left: 14px; top: 196px; font-size: 12px; color: #6dff9c; }
 .dano { position: absolute; font-weight: 700; font-size: 18px; transform: translate(-50%,-50%); }
 #placar { position: fixed; z-index: 15; left: 50%; top: 8%; transform: translateX(-50%); width: min(520px, 94vw); max-height: 88vh; overflow-y: auto; font-size: 13px; background: rgba(15,20,27,.94); border-top: 3px solid #ff8a2a; padding: 16px; }
 
@@ -157,13 +157,58 @@ body.toque #slots, body.toque #semRato { display: none !important; }
 #edBarra .botoes button { padding: 8px 10px; font-size: 12px; }
 #edArea .tb { touch-action: none; cursor: grab; } #edArea .tb.sel { outline: 3px solid #6dff9c; }
 #rodar { position: fixed; inset: 0; z-index: 40; background: #0b0e12; display: flex; align-items: center; justify-content: center; text-align: center; padding: 30px; font-size: 20px; font-weight: 700; }
+
+/* ===== carga (peso) no HUD ===== */
+#cxPeso { left: 16px; bottom: 92px; font-size: 15px; padding: 5px 12px; display: flex; align-items: baseline; gap: 10px; }
+#cxPeso small { display: inline; font-size: 10px; }
+#cxPeso #pesoVel { font-size: 11px; font-weight: 600; color: #9fb0c2; }
+#cxPeso.pesado #pesoVel { color: #ffb26b; }
+body.toque #cxPeso { display: none; }
+
+/* ===== botões: acabamento melhorado ===== */
+button:where(:not(.mi, .voltar, .x)) {
+  background: linear-gradient(180deg, #2e3b4a 0%, #202a35 100%);
+  border: 1px solid #3f5269; border-radius: 5px; min-height: 42px;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.11), inset 0 -2px 0 rgba(0,0,0,.3), 0 2px 6px rgba(0,0,0,.35);
+  text-shadow: 0 1px 0 rgba(0,0,0,.5);
+  touch-action: manipulation; -webkit-tap-highlight-color: transparent;
+}
+button:where(:not(.mi, .voltar, .x)):not(:disabled):hover {
+  background: linear-gradient(180deg, #394859 0%, #26323f 100%); border-color: #ff8a2a; filter: none; transform: translateY(-1px);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.16), inset 0 -2px 0 rgba(0,0,0,.3), 0 6px 14px rgba(0,0,0,.45);
+}
+button:where(:not(.mi, .voltar, .x)):not(:disabled):active {
+  transform: translateY(1px) scale(.98); filter: none;
+  box-shadow: inset 0 2px 6px rgba(0,0,0,.5), 0 1px 2px rgba(0,0,0,.4);
+}
+button.principal:where(:not(.mi, .voltar, .x)), .abas button.ativa {
+  background: linear-gradient(180deg, #ffa44f 0%, #ff7f14 100%); border-color: #ffc48c; color: #1a0c01; text-shadow: 0 1px 0 rgba(255,255,255,.3);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.45), inset 0 -2px 0 rgba(120,50,0,.35), 0 3px 10px rgba(255,138,42,.3);
+}
+button.principal:where(:not(.mi, .voltar, .x)):not(:disabled):hover, .abas button.ativa:hover {
+  background: linear-gradient(180deg, #ffb266 0%, #ff8a2a 100%); border-color: #ffd7b0;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.5), inset 0 -2px 0 rgba(120,50,0,.35), 0 6px 18px rgba(255,138,42,.45);
+}
+#rdComecar, #rdEntrarJogo { background: linear-gradient(180deg, #ffe066 0%, #ffc21a 100%); border-color: #fff0a8; color: #1a1400; border-radius: 6px; }
+button:disabled { opacity: .45; cursor: not-allowed; filter: grayscale(.5); box-shadow: none; }
+button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px solid #6dff9c; outline-offset: 2px; }
+#lojaItens button { border-radius: 6px; }
+.tb {
+  background: radial-gradient(circle at 35% 30%, rgba(70,86,104,.62), rgba(14,20,28,.62) 70%);
+  border: 2px solid rgba(255,255,255,.42); font-size: 11px; text-shadow: 0 1px 2px #000;
+  box-shadow: inset 0 2px 3px rgba(255,255,255,.18), inset 0 -3px 6px rgba(0,0,0,.35), 0 3px 10px rgba(0,0,0,.45);
+  -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); transition: background .12s ease, transform .1s ease, box-shadow .12s ease;
+}
+.tb.on { background: radial-gradient(circle at 35% 30%, rgba(255,177,102,.95), rgba(255,122,20,.85) 75%); border-color: #ffe0c2; color: #1a0c01; text-shadow: none; transform: scale(.94); box-shadow: inset 0 2px 3px rgba(255,255,255,.4), 0 0 18px rgba(255,138,42,.65); }
+#joyBase { background: radial-gradient(circle, rgba(20,28,38,.25) 55%, rgba(255,255,255,.1) 100%); box-shadow: inset 0 0 14px rgba(0,0,0,.4); }
+#joyPino { background: radial-gradient(circle at 35% 30%, rgba(255,255,255,.75), rgba(190,205,220,.5)); box-shadow: 0 2px 8px rgba(0,0,0,.5); }
 </style>
 </head>
 <body>
 <canvas id="cena"></canvas>
 
 <div id="hud" class="oculto">
-  <canvas id="radar" width="170" height="200"></canvas>
+  <canvas id="radar" width="340" height="340"></canvas>
   <div id="cxTempo" class="caixa"><span id="tempo">0:00</span><small id="zona">TREINO</small></div>
   <div id="abates"></div>
   <div class="mira" id="mira"><i></i><i></i><i></i><i></i></div>
@@ -171,6 +216,7 @@ body.toque #slots, body.toque #semRato { display: none !important; }
   <div id="marcador"></div>
   <div id="cxVida" class="caixa"><div><small>VIDA</small><span id="vida">100</span></div><div><small>ARMADURA</small><span id="armadura">0</span></div><div><small>DINHEIRO</small><span id="dinheiro" style="color:#6dff9c">-</span></div></div>
   <div id="cxMunicao" class="caixa"><small id="armaNome">RIFLE</small><span id="municao">30</span> <span id="reserva" style="font-size:17px;color:#9fb0c2">/ 90</span></div>
+  <div id="cxPeso" class="caixa"><small>CARGA</small><span id="pesoKg">0 kg</span><span id="pesoVel"></span></div>
   <div id="aviso"></div>
   <div id="fumaca"></div><div id="luneta" class="oculto"></div><div id="cegueira"></div>
   <div id="slots"></div>
@@ -187,7 +233,7 @@ body.toque #slots, body.toque #semRato { display: none !important; }
 
 <div id="loja" class="ecra oculto"><div class="painel">
   <h2>Loja</h2>
-  <div class="linha"><span id="lojaDinheiro" style="color:#6dff9c"></span><span id="lojaTempo"></span></div>
+  <div class="linha"><span id="lojaDinheiro" style="color:#6dff9c"></span><span id="lojaPeso" style="color:#ffb26b"></span><span id="lojaTempo"></span></div>
   <div id="lojaItens"></div>
   <div class="botoes"><button class="principal" id="lojaFechar">Fechar (B)</button><button id="lojaJa">Começar a ronda já (Enter)</button></div>
 </div></div>
@@ -1019,7 +1065,7 @@ const Jogador = (() => {
     const alvoAlt = j.agachado ? 1.25 : 1.8;
     j.altura += (alvoAlt - j.altura) * Math.min(1, dt * 14);
     const andar = teclas.ShiftLeft || teclas.ShiftRight;
-    const maximo = (j.agachado ? 2.2 : andar ? 2.6 : mirando ? 3.2 : 5.4) * Armas.def().vel * (mirando && Armas.def().luneta ? 0.7 : 1);
+    const maximo = (j.agachado ? 2.2 : andar ? 2.6 : mirando ? 3.2 : 5.4) * Peso.fator() * (mirando && Armas.def().luneta ? 0.7 : 1);
     let fx = (teclas.KeyD ? 1 : 0) - (teclas.KeyA ? 1 : 0), fz = (teclas.KeyS ? 1 : 0) - (teclas.KeyW ? 1 : 0);
     const n = Math.hypot(fx, fz) || 1; fx /= n; fz /= n;
     const s = Math.sin(j.yaw), c = Math.cos(j.yaw);
@@ -1079,6 +1125,29 @@ const EQUIPAMENTO = {
   pesado: { nome: "Colete pesado + capacete (100)", preco: 1000 },
   kit:    { nome: "Kit de desarme", preco: 400, soCT: true }
 };
+
+// ---------- MÓDULO: Peso (quanto mais carregas, mais devagar andas) ----------
+// Cada 5 kg de carga tiram 10 % à velocidade (mínimo: 60 % da velocidade normal).
+const Peso = (() => {
+  const KG_POR_NIVEL = 5, PENALIDADE = 0.10, MINIMO = 0.6;
+  const KG_ARMA = { faca: 0.4, pistola: 1, pesada: 1.6, smg: 2.8, "caçadeira": 3.4, m4: 3.4, ak: 4, sniper: 5.8 };
+  const KG_GRANADA = 0.4, KG_KIT = 0.5, KG_CAPACETE = 1, KG_POR_PONTO_COLETE = 0.045; // colete de 100 = 4,5 kg
+  const P = {};
+  P.deItem = id => KG_ARMA[id] !== undefined ? KG_ARMA[id] : GRANADAS[id] ? KG_GRANADA : id === "leve" ? 50 * KG_POR_PONTO_COLETE : id === "pesado" ? 100 * KG_POR_PONTO_COLETE + KG_CAPACETE : id === "kit" ? KG_KIT : 0;
+  P.total = () => {
+    const inv = Armas.inv; if (!inv) return 0;
+    let kg = KG_ARMA.faca;
+    if (inv.primaria) kg += KG_ARMA[inv.primaria] || 0;
+    if (inv.pistola) kg += KG_ARMA[inv.pistola] || 0;
+    for (const t in inv.granadas) kg += KG_GRANADA * inv.granadas[t];
+    const e = Partida.ativa && Partida.eu;
+    if (e) kg += (e.armadura || 0) * KG_POR_PONTO_COLETE + (e.capacete ? KG_CAPACETE : 0) + (e.kit ? KG_KIT : 0);
+    return kg;
+  };
+  P.fator = () => Math.max(MINIMO, 1 - PENALIDADE * P.total() / KG_POR_NIVEL);
+  P.texto = kg => kg.toFixed(1).replace(".", ",") + " kg";
+  return P;
+})();
 
 // ---------- MÓDULO: Armas do jogador ----------
 const Armas = (() => {
@@ -2194,11 +2263,12 @@ const Loja = (() => {
     else { Partida.eu.armadura = id === "leve" ? 50 : 100; if (id === "pesado") Partida.eu.capacete = true; }
     Som.compra(); desenhar(); if (Partida.modo === "cliente") Rede.compra(); return true;
   }
-  function descricao(id) { const a = ARMAS[id]; return a ? `dano ${a.balins > 1 ? a.balins + "×" + a.dano : a.dano} · ${Math.round(60 / a.intervalo)} tiros/min · ${a.carregador} balas` : ""; }
+  function descricao(id) { const a = ARMAS[id], kg = Peso.texto(Peso.deItem(id)); return a ? `dano ${a.balins > 1 ? a.balins + "×" + a.dano : a.dano} · ${Math.round(60 / a.intervalo)} tiros/min · ${a.carregador} balas · ${kg}` : kg; }
   let n = [];
   function desenhar() {
     n = [];
     $("lojaDinheiro").textContent = treino() ? "Treino: tudo grátis" : "$" + Partida.eu.dinheiro;
+    { const kg = Peso.total(), lento = Math.round((1 - Peso.fator()) * 100); $("lojaPeso").textContent = "Carga " + Peso.texto(kg) + (lento ? " · −" + lento + " % velocidade" : " · sem penalização"); }
     $("lojaItens").innerHTML = GRUPOS.map(([nome, ids]) => `<div class="grupo"><h3>${nome}</h3>` + ids.filter(disponivel).map(id => {
       const t = tem(id), c = id === "pistola" ? 0 : preco(id), caro = !treino() && Partida.eu.dinheiro < c;
       return `<button data-compra="${id}" ${t || caro ? "disabled" : ""}><b>${item(id).nome}</b><span>${t ? "tens" : c ? "$" + c : "grátis"}</span><small>${descricao(id)}</small></button>`;
@@ -2244,22 +2314,47 @@ const UI = (() => {
       $("abates").prepend(l); setTimeout(() => l.remove(), 4000);
     }
   }
+  // Radar local, como no CS 2: centrado em ti, a rodar com a tua direção, e só mostra as redondezas.
+  const RAIO_RADAR = 26, TAM_RADAR = 170;
   function desenharRadar() {
-    const E = 3, cx = 85, cz = 100;
-    radar.clearRect(0, 0, 170, 200); radar.fillStyle = "#6d7f93";
-    for (const c of Mapa.colisores) if (c.max.y > 0.5) radar.fillRect(cx + c.min.x * E, cz + c.min.z * E, (c.max.x - c.min.x) * E, (c.max.z - c.min.z) * E);
-    radar.font = "bold 14px sans-serif"; radar.textAlign = "center";
-    for (const [n, z] of Object.entries(Mapa.zonas)) { radar.fillStyle = "#ffb26b"; radar.fillText(n, cx + z.x * E, cz + z.z * E + 5); }
-    radar.save(); radar.translate(cx + Jogador.pos.x * E, cz + Jogador.pos.z * E); radar.rotate(-Jogador.yaw);
-    radar.fillStyle = "#6dff9c"; radar.beginPath(); radar.moveTo(0, -7); radar.lineTo(5, 5); radar.lineTo(-5, 5); radar.fill(); radar.restore();
-    if (!Partida.ativa) return;
-    const ponto = (p, cor, t = 3.5) => { radar.fillStyle = cor; radar.beginPath(); radar.arc(cx + p.x * E, cz + p.z * E, t, 0, 6.29); radar.fill(); };
-    for (const b of Partida.bots.concat(Partida.amigos)) if (b.vivo) {
-      if (b.lado === Partida.eu.lado) ponto(b.pos, "#5cc8ff");
-      else if (b.vistoPor === Partida.eu.lado && Partida.relogio - b.visto < 1.2) ponto(b.pos, "#ff3b30");
+    const R = TAM_RADAR / 2, E = R / RAIO_RADAR, yaw = Jogador.yaw, px = Jogador.pos.x, pz = Jogador.pos.z;
+    radar.setTransform(2, 0, 0, 2, 0, 0); radar.clearRect(0, 0, TAM_RADAR, TAM_RADAR);
+    radar.save(); radar.beginPath(); radar.arc(R, R, R - 1, 0, 6.2832); radar.clip();
+    radar.translate(R, R); radar.rotate(yaw); radar.translate(-px * E, -pz * E);
+    const perto = (x, z, folga = 0) => (x - px) * (x - px) + (z - pz) * (z - pz) < (RAIO_RADAR + folga) * (RAIO_RADAR + folga);
+    radar.fillStyle = "#7f93a8";
+    for (const c of Mapa.colisores) if (c.max.y > 0.5) {
+      const cx = (c.min.x + c.max.x) / 2, cz = (c.min.z + c.max.z) / 2, meia = Math.hypot(c.max.x - c.min.x, c.max.z - c.min.z) / 2;
+      if (perto(cx, cz, meia)) radar.fillRect(c.min.x * E, c.min.z * E, (c.max.x - c.min.x) * E, (c.max.z - c.min.z) * E);
     }
-    const c = Partida.plantada || (Partida.eu.lado === "T" ? Partida.caida : null);
-    if (c) ponto(c, Math.floor(Partida.relogio * 4) % 2 ? "#ff3b30" : "#ffd23c", 5);
+    radar.font = "bold 15px sans-serif"; radar.textAlign = "center"; radar.fillStyle = "#ffb26b";
+    for (const [n, z] of Object.entries(Mapa.zonas)) if (perto(z.x, z.z, 4)) {
+      radar.save(); radar.translate(z.x * E, z.z * E); radar.rotate(-yaw); radar.fillText(n, 0, 5); radar.restore();
+    }
+    if (Partida.ativa) {
+      const ponto = (p, cor, t = 3.5) => { radar.fillStyle = cor; radar.beginPath(); radar.arc(p.x * E, p.z * E, t, 0, 6.29); radar.fill(); };
+      for (const b of Partida.bots.concat(Partida.amigos)) if (b.vivo && perto(b.pos.x, b.pos.z)) {
+        if (b.lado === Partida.eu.lado) ponto(b.pos, "#5cc8ff");
+        else if (b.vistoPor === Partida.eu.lado && Partida.relogio - b.visto < 1.2) ponto(b.pos, "#ff3b30");
+      }
+      const c = Partida.plantada || (Partida.eu.lado === "T" ? Partida.caida : null);
+      if (c) {
+        const cor = Math.floor(Partida.relogio * 4) % 2 ? "#ff3b30" : "#ffd23c";
+        if (perto(c.x, c.z)) ponto(c, cor, 5);
+        else { // a bomba fora do alcance aparece como seta na margem
+          const dx = c.x - px, dz = c.z - pz, d = Math.hypot(dx, dz) || 1, k = (RAIO_RADAR - 2.5) / d;
+          ponto({ x: px + dx * k, z: pz + dz * k }, cor, 4);
+        }
+      }
+    }
+    radar.restore();
+    // esbate as margens para o limite do radar não parecer um corte seco
+    const g = radar.createRadialGradient(R, R, R * 0.62, R, R, R);
+    g.addColorStop(0, "rgba(0,0,0,0)"); g.addColorStop(1, "rgba(0,0,0,1)");
+    radar.globalCompositeOperation = "destination-out"; radar.fillStyle = g; radar.fillRect(0, 0, TAM_RADAR, TAM_RADAR); radar.globalCompositeOperation = "source-over";
+    // tu, ao centro, a olhar para cima
+    radar.save(); radar.translate(R, R); radar.fillStyle = "#6dff9c"; radar.strokeStyle = "rgba(0,0,0,.6)"; radar.lineWidth = 1;
+    radar.beginPath(); radar.moveTo(0, -8); radar.lineTo(5.5, 6); radar.lineTo(0, 3); radar.lineTo(-5.5, 6); radar.closePath(); radar.fill(); radar.stroke(); radar.restore();
   }
   // ----- elementos próprios da partida -----
   let faixaT = 0, vermelho = 0, origemDano = null, cego = 0;
@@ -2328,6 +2423,9 @@ const UI = (() => {
       n.d.style.left = (v.x + 1) / 2 * innerWidth + "px"; n.d.style.top = (1 - v.y) / 2 * innerHeight + "px";
       if (n.t <= 0) { n.d.remove(); numeros.splice(i, 1); }
     }
+    { const kg = Peso.total(), lento = Math.round((1 - Peso.fator()) * 100);
+      $("pesoKg").textContent = Peso.texto(kg); $("pesoVel").textContent = lento ? "−" + lento + " % vel." : "sem penalização";
+      $("cxPeso").classList.toggle("pesado", lento >= 20); }
     desenharRadar(); hudPartida(dt);
   }
   function placar(ver) {
