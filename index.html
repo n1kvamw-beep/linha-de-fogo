@@ -216,7 +216,7 @@ button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px s
   <div id="marcador"></div>
   <div id="cxVida" class="caixa"><div><small>VIDA</small><span id="vida">100</span></div><div><small>ARMADURA</small><span id="armadura">0</span></div><div><small>DINHEIRO</small><span id="dinheiro" style="color:#6dff9c">-</span></div></div>
   <div id="cxMunicao" class="caixa"><small id="armaNome">RIFLE</small><span id="municao">30</span> <span id="reserva" style="font-size:17px;color:#9fb0c2">/ 90</span></div>
-  <div id="cxPeso" class="caixa"><small>CARGA</small><span id="pesoKg">0 kg</span><span id="pesoVel"></span></div>
+  <div id="cxPeso" class="caixa"><small>ARMAS</small><span id="pesoKg">0 kg</span><span id="pesoVel"></span></div>
   <div id="aviso"></div>
   <div id="fumaca"></div><div id="luneta" class="oculto"></div><div id="cegueira"></div>
   <div id="slots"></div>
@@ -1127,21 +1127,17 @@ const EQUIPAMENTO = {
 };
 
 // ---------- MÓDULO: Peso (quanto mais carregas, mais devagar andas) ----------
-// Cada 5 kg de carga tiram 10 % à velocidade (mínimo: 60 % da velocidade normal).
+// Só as armas pesam. Cada 5 kg tiram 10 % à velocidade (mínimo: 60 % da velocidade normal).
 const Peso = (() => {
   const KG_POR_NIVEL = 5, PENALIDADE = 0.10, MINIMO = 0.6;
   const KG_ARMA = { faca: 0.4, pistola: 1, pesada: 1.6, smg: 2.8, "caçadeira": 3.4, m4: 3.4, ak: 4, sniper: 5.8 };
-  const KG_GRANADA = 0.4, KG_KIT = 0.5, KG_CAPACETE = 1, KG_POR_PONTO_COLETE = 0.045; // colete de 100 = 4,5 kg
   const P = {};
-  P.deItem = id => KG_ARMA[id] !== undefined ? KG_ARMA[id] : GRANADAS[id] ? KG_GRANADA : id === "leve" ? 50 * KG_POR_PONTO_COLETE : id === "pesado" ? 100 * KG_POR_PONTO_COLETE + KG_CAPACETE : id === "kit" ? KG_KIT : 0;
+  P.deItem = id => KG_ARMA[id] || 0; // só as armas pesam
   P.total = () => {
     const inv = Armas.inv; if (!inv) return 0;
     let kg = KG_ARMA.faca;
     if (inv.primaria) kg += KG_ARMA[inv.primaria] || 0;
     if (inv.pistola) kg += KG_ARMA[inv.pistola] || 0;
-    for (const t in inv.granadas) kg += KG_GRANADA * inv.granadas[t];
-    const e = Partida.ativa && Partida.eu;
-    if (e) kg += (e.armadura || 0) * KG_POR_PONTO_COLETE + (e.capacete ? KG_CAPACETE : 0) + (e.kit ? KG_KIT : 0);
     return kg;
   };
   P.fator = () => Math.max(MINIMO, 1 - PENALIDADE * P.total() / KG_POR_NIVEL);
@@ -2263,12 +2259,12 @@ const Loja = (() => {
     else { Partida.eu.armadura = id === "leve" ? 50 : 100; if (id === "pesado") Partida.eu.capacete = true; }
     Som.compra(); desenhar(); if (Partida.modo === "cliente") Rede.compra(); return true;
   }
-  function descricao(id) { const a = ARMAS[id], kg = Peso.texto(Peso.deItem(id)); return a ? `dano ${a.balins > 1 ? a.balins + "×" + a.dano : a.dano} · ${Math.round(60 / a.intervalo)} tiros/min · ${a.carregador} balas · ${kg}` : kg; }
+  function descricao(id) { const a = ARMAS[id], kg = Peso.texto(Peso.deItem(id)); return a ? `dano ${a.balins > 1 ? a.balins + "×" + a.dano : a.dano} · ${Math.round(60 / a.intervalo)} tiros/min · ${a.carregador} balas · ${kg}` : ""; }
   let n = [];
   function desenhar() {
     n = [];
     $("lojaDinheiro").textContent = treino() ? "Treino: tudo grátis" : "$" + Partida.eu.dinheiro;
-    { const kg = Peso.total(), lento = Math.round((1 - Peso.fator()) * 100); $("lojaPeso").textContent = "Carga " + Peso.texto(kg) + (lento ? " · −" + lento + " % velocidade" : " · sem penalização"); }
+    { const kg = Peso.total(), lento = Math.round((1 - Peso.fator()) * 100); $("lojaPeso").textContent = "Armas " + Peso.texto(kg) + (lento ? " · −" + lento + " % velocidade" : " · sem penalização"); }
     $("lojaItens").innerHTML = GRUPOS.map(([nome, ids]) => `<div class="grupo"><h3>${nome}</h3>` + ids.filter(disponivel).map(id => {
       const t = tem(id), c = id === "pistola" ? 0 : preco(id), caro = !treino() && Partida.eu.dinheiro < c;
       return `<button data-compra="${id}" ${t || caro ? "disabled" : ""}><b>${item(id).nome}</b><span>${t ? "tens" : c ? "$" + c : "grátis"}</span><small>${descricao(id)}</small></button>`;
