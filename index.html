@@ -274,7 +274,7 @@ button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px s
   <h2>Partida rápida</h2>
   <p class="sub" style="margin-bottom:6px">Tu e os bots, 5 contra 5</p>
   <input type="hidden" id="selModo" value="comp">
-  <label class="campo">Mapa<select id="selMapa"><option value="armazem">Armazém Industrial</option><option value="cidade">Cidade Deserta</option><option value="base">Base Militar</option><option value="deserto">Deserto de Fogo</option></select></label>
+  <label class="campo">Mapa<select id="selMapa"><option value="medina">Medina (grande)</option><option value="armazem">Armazém Industrial</option><option value="cidade">Cidade Deserta</option><option value="base">Base Militar</option><option value="deserto">Deserto de Fogo</option></select></label>
   <p id="mapaDesc" style="font-size:12px;color:#8fa0b3;margin:-4px 0 10px"></p>
   <label class="campo">Equipa<select id="selEquipa"><option value="A">Atacantes</option><option value="B">Defensores</option></select></label>
   <label class="campo">Dificuldade<select id="selNivel"><option value="facil">Fácil</option><option value="medio" selected>Médio</option><option value="dificil">Difícil</option></select></label>
@@ -784,13 +784,50 @@ const Mapa = (() => {
     }
   }
 
+  // ---- Medina: mapa grande (90 x 114 m). Zonas abertas [nome, x0, z0, x1, z1]; o resto são edifícios. Norte (-z) é a base CT.
+  const MEDINA = [
+    ["Base TR", -14, 42, 14, 54], ["Base CT", -10, -54, 10, -42],
+    ["Rampa B", -28, 44, -14, 50], ["Túnel", -34, 14, -28, 50], ["Pátio", -40, 2, -22, 16], ["Corredor B", -36, -20, -30, 2], ["Mercado", -42, -18, -36, -6], ["Bomb B", -42, -44, -18, -20],
+    ["Rampa A", 14, 44, 30, 50], ["Fundo TR", 30, 20, 36, 50], ["Portão", 26, 14, 40, 22], ["Fundo", 32, -20, 40, 14], ["Palácio", 20, 0, 32, 8], ["Bomb A", 18, -44, 42, -20],
+    ["Meio TR", -4, 22, 4, 42], ["Meio", -8, -8, 8, 22], ["Janela", -4, -20, 4, -8], ["Meio CT", -6, -42, 6, -20],
+    ["Escuro", -28, 30, -4, 36], ["Cozinha", 4, 28, 30, 34], ["Ligação B", -30, -6, -8, 0], ["Ligação A", 8, 2, 20, 8], ["Rotação B", -18, -36, -6, -30], ["Rotação A", 6, -36, 18, -30]
+  ];
+  function construirMedina() {
+    bloco(0, -1, 0, 90, 1, 114, M.chao, { semSombra: true });
+    const X0 = -44, Z0 = -56, C = 2, L = 44, A = 56;
+    const cheia = [...Array(A)].map((_, j) => [...Array(L)].map((_, i) => { const x = X0 + (i + 0.5) * C, z = Z0 + (j + 0.5) * C; return !MEDINA.some(([, a, b, c, d]) => x > a && x < c && z > b && z < d); }));
+    // junta células cheias em blocos grandes (menos caixas = mais rápido)
+    for (let j = 0; j < A; j++) for (let i = 0; i < L; i++) {
+      if (!cheia[j][i]) continue;
+      let f = i; while (f + 1 < L && cheia[j][f + 1]) f++;
+      let g = j; while (g + 1 < A && cheia[g + 1].slice(i, f + 1).every(Boolean)) g++;
+      for (let r = j; r <= g; r++) for (let c = i; c <= f; c++) cheia[r][c] = false;
+      const l = (f - i + 1) * C, p = (g - j + 1) * C, h = 5 + ((i * 7 + j * 3) % 5) * 0.5;
+      bloco(X0 + i * C + l / 2, 0, Z0 + j * C + p / 2, l, h, p, (i + j) % 3 ? M.parede : M.tijolo);
+    }
+    bloco(-45.3, 0, 0, 0.6, 8, 114, M.tijolo); bloco(45.3, 0, 0, 0.6, 8, 114, M.tijolo); bloco(0, 0, -57.3, 90, 8, 0.6, M.tijolo); bloco(0, 0, 57.3, 90, 8, 0.6, M.tijolo);
+    // cobertura: locais de bomba
+    for (const s of [-1, 1]) {
+      caixote(s * 26, -36); caixote(s * 27.4, -36); caixote(s * 26.7, -36, 1.4, 1.4); caixote(s * 34, -28); baixo(s * 34, -26.8);
+      sacos(s * 30, -23, 4); sacos(s * 37, -36, 4, false); muro(s * 22, -28, 4, false); caixote(s * 39, -42); caixote(s * 21, -42);
+    }
+    // meio e rotas (os dois muros altos cortam a linha de tiro de base a base)
+    bloco(0, 0, -36, 7.4, 3.2, 1, M.tijolo); bloco(0, 0, 38, 5, 3.2, 1, M.tijolo);
+    caixote(-6, 4); caixote(6, 12); baixo(6, 10.8); muro(0, 2, 5); caixote(-2.5, -28); baixo(3, -16); sacos(0, 18, 3);
+    caixote(-38, 4); caixote(-25, 13); carro(-31, 8, true, M.azul); baixo(-34.6, -12); caixote(-40.5, -16); sacos(-32, 28, 2);
+    caixote(38, 16); carro(36, -4, false, M.amarelo); baixo(33, 8); caixote(34, 38); sacos(24, 4, 3, false); caixote(-16, -2); baixo(14, 3);
+    caixote(-12, 48); caixote(12, 46); caixote(-7, -50); caixote(7, -46);
+  }
+
   const INFO = {
+    medina: { nome: "Medina", desc: "Mapa grande: rotas longas para A e B, meio com janela, túnel, mercado, palácio e ligações. Cada zona tem nome no radar." },
     deserto: { nome: "Deserto de Fogo", desc: "Ruelas de arenito com relevo, túnel a oeste, portas no meio e os dois locais a norte." },
     armazem: { nome: "Armazém Industrial", desc: "Três corredores entre contentores e caixotes. Combates a curta e média distância." },
     cidade: { nome: "Cidade Deserta", desc: "Prédios de 2 pisos com escadas, uma rua central e telhados para tiro em altura." },
     base: { nome: "Base Militar", desc: "Bunker central com dois túneis, torres de vigia e um hangar no ponto B." }
   };
-  let M = null, atual = null;
+  let M = null, atual = null, nomes = [];
+  const meia = { x: 25, z: 32 };
   const add = o => { cena.add(o); objetos.push(o); return o; };
 
   function textura(base, desenhar) {
@@ -809,6 +846,7 @@ const Mapa = (() => {
   const juntas = g => { g.strokeStyle = "rgba(0,0,0,.28)"; g.lineWidth = 3; g.strokeRect(0, 0, 128, 128); g.beginPath(); g.moveTo(0, 64); g.lineTo(128, 64); g.stroke(); };
   const mat = t => new THREE.MeshLambertMaterial({ map: t });
   const T = {
+    medina: () => T.deserto(),
     deserto: () => ({
       chao: mat(textura("#c79a62", g => { for (let i = 0; i < 260; i++) { g.fillStyle = Math.random() < 0.5 ? "rgba(90,60,25,.25)" : "rgba(255,235,190,.25)"; g.fillRect(acaso(0, 128), acaso(0, 128), acaso(1, 4), acaso(1, 3)); } })),
       parede: mat(textura("#c2a06e", g => { g.fillStyle = "rgba(95,65,30,.45)"; for (let y = 0; y < 128; y += 32) { g.fillRect(0, y, 128, 3); for (let x = (y / 32 % 2) * 32; x < 128; x += 64) g.fillRect(x, y, 3, 32); } })),
@@ -836,6 +874,7 @@ const Mapa = (() => {
     })
   };
   const LUZ = {
+    medina: { fundo: 0xe8d2a8, nevoeiro: [70, 190], hemi: [0xfff0d0, 0xa8844f, 1.7], sol: [0xffeecb, 2.5, 26, 55, 16], ceu: [[0, "#3f7fc4"], [0.45, "#a9c9e6"], [0.5, "#f2dcb5"], [1, "#d9c08f"]] },
     deserto: { fundo: 0xe8d2a8, nevoeiro: [55, 150], hemi: [0xfff0d0, 0xa8844f, 1.6], sol: [0xffeecb, 2.6, 26, 42, 16], ceu: [[0, "#3f7fc4"], [0.45, "#a9c9e6"], [0.5, "#f2dcb5"], [1, "#d9c08f"]] },
     armazem: { fundo: 0x7d93a8, nevoeiro: [45, 110], hemi: [0xcfe0f5, 0x5a4a3a, 1.5], sol: [0xffe0b8, 2.0, 18, 40, 14], ceu: null },
     cidade: { fundo: 0xe6d3ae, nevoeiro: [50, 140], hemi: [0xfff0d0, 0xa88a5a, 1.7], sol: [0xfff1d0, 2.7, 30, 45, -10], ceu: [[0, "#3f7fc4"], [0.45, "#a9c9e6"], [0.5, "#f2dcb5"], [1, "#d9c08f"]] },
@@ -930,6 +969,14 @@ const Mapa = (() => {
   };
 
   const DEF = {
+    medina: {
+      meia: { x: 45, z: 57 }, spawnZ: 48, nomes: MEDINA,
+      zonas: { A: { x: 30, z: -32 }, B: { x: -30, z: -32 } },
+      postos: { A: [[23, -41], [39, -38], [36, -23], [22, -23]], B: [[-23, -41], [-39, -38], [-36, -23], [-22, -23]], M: [[0, -24], [3, -39], [-3, -39], [0, -12]] },
+      rotas: { A: { principal: [36, 0], flanco: [26, 4], meio: [[0, 10], [14, 5]] }, B: { principal: [-33, -8], flanco: [-20, -3], meio: [[0, 10], [-18, -3]] } },
+      alvos: [[0, 14], [0, -6], [-30, 8], [36, 4], [30, -28], [-30, -28], [0, -32], [-33, -8], [24, 4]],
+      construir() { construirMedina(); }
+    },
     deserto: {
       relevo: alturaDeserto,
       zonas: { A: { x: 19, z: -24 }, B: { x: -19, z: -24 } },
@@ -1023,6 +1070,10 @@ const Mapa = (() => {
   function carregar(id) {
     if (id === atual || !DEF[id]) return false;
     limpar(); atual = id; M = T[id]();
+    Object.assign(meia, DEF[id].meia || { x: 25, z: 32 }); nomes = DEF[id].nomes || [];
+    spawns.A.z = DEF[id].spawnZ || 28; spawns.B.z = -spawns.A.z;
+    // a área das sombras acompanha o tamanho do mapa
+    Object.assign(sol.shadow.camera, { left: -meia.z - 8, right: meia.z + 8, top: meia.z + 8, bottom: -meia.z - 8, far: meia.z > 40 ? 160 : 100 }); sol.shadow.camera.updateProjectionMatrix();
     const d = DEF[id]; iluminar(id);
     relevo = d.relevo || null; rotas = d.rotas || null;
     Object.assign(zonas, d.zonas); Object.assign(postos, d.postos); alvos.push(...d.alvos);
@@ -1031,7 +1082,8 @@ const Mapa = (() => {
     return true;
   }
   carregar("armazem");
-  return { colisores, solidos, zonas, spawns, postos, alvos, INFO, carregar, altura, get atual() { return atual; }, get relevo() { return !!relevo; }, get rotas() { return rotas; } };
+  const nomeEm = (x, z) => (nomes.find(([, a, b, c, d]) => x >= a && x <= c && z >= b && z <= d) || [""])[0];
+  return { meia, nomeEm, get nomes() { return nomes; }, colisores, solidos, zonas, spawns, postos, alvos, INFO, carregar, altura, get atual() { return atual; }, get relevo() { return !!relevo; }, get rotas() { return rotas; } };
 })();
 
 // ---------- MÓDULO: Efeitos (faíscas, marcas de bala, rasto) ----------
@@ -1549,14 +1601,16 @@ const Granadas = (() => {
 
 // ---------- MÓDULO: Navegação (grelha, A*, linha de visão, cobertura) ----------
 const Nav = (() => {
-  const C = 0.5, X0 = -25, Z0 = -32, L = 100, A = 128, R = 0.36;
+  const C = 0.5, R = 0.36;
+  let X0 = -25, Z0 = -32, L = 100, A = 128, grelha, custo;
   const livrePonto = (x, z) => { const h = Mapa.altura(x, z); return x > X0 + R && x < -X0 - R && z > Z0 + R && z < -Z0 - R &&
     !Mapa.colisores.some(c => x + R > c.min.x && x - R < c.max.x && z + R > c.min.z && z - R < c.max.z && c.min.y < h + 1.8 && c.max.y > h + 0.05); };
-  const grelha = new Uint8Array(L * A), custo = new Float32Array(L * A);
-  const livre = (i, j) => i >= 0 && j >= 0 && i < L && j < A && grelha[j * L + i] === 1;
+    const livre = (i, j) => i >= 0 && j >= 0 && i < L && j < A && grelha[j * L + i] === 1;
   // células junto a paredes custam mais, para os bots não rasparem nas esquinas
   // recalcula a grelha (chamado sempre que o mapa muda)
   function reconstruir() {
+    X0 = -Mapa.meia.x; Z0 = -Mapa.meia.z; L = Math.round(-2 * X0 / C); A = Math.round(-2 * Z0 / C);
+    grelha = new Uint8Array(L * A); custo = new Float32Array(L * A);
     for (let j = 0; j < A; j++) for (let i = 0; i < L; i++) grelha[j * L + i] = livrePonto(X0 + (i + 0.5) * C, Z0 + (j + 0.5) * C) ? 1 : 0;
     for (let j = 0; j < A; j++) for (let i = 0; i < L; i++) custo[j * L + i] = [[1,0],[-1,0],[0,1],[0,-1]].some(([a, b]) => !livre(i + a, j + b)) ? 1.2 : [[2,0],[-2,0],[0,2],[0,-2],[1,1],[-1,1],[1,-1],[-1,-1]].some(([a, b]) => !livre(i + a, j + b)) ? 0.4 : 0;
   }
@@ -1769,7 +1823,7 @@ const Partida = (() => {
     const cont = { T: 0, CT: 0 };
     const postos = ["A", "B", "A", "B", "M"].sort(() => Math.random() - 0.5);
     for (const a of P.atores) {
-      const n = cont[a.lado]++, sx = [0, -3, 3, -6, 6][n], sz = a.lado === "T" ? 28.8 : -29, s = Nav.ajustar(sx, sz); spawns[a.id] = [r2(s.x), r2(s.z)];
+      const n = cont[a.lado]++, sx = [0, -3, 3, -6, 6][n], sz = a.lado === "T" ? Mapa.spawns.A.z + 0.8 : Mapa.spawns.B.z - 1, s = Nav.ajustar(sx, sz); spawns[a.id] = [r2(s.x), r2(s.z)];
       // quem sobreviveu mantém o equipamento
       const sobreviveu = P.ronda > 1 && a.vivo;
       if (!sobreviveu) reset.push(a.id);
@@ -1974,7 +2028,7 @@ const Partida = (() => {
       if (b.lado === "T") return { ir: b.vigia, olhar: mem || bomba, correr: dist(b.pos, b.vigia) > 3 };
       const precisa = b.kit ? REGRAS.desarmarKit : REGRAS.desarmar;
       // sem tempo para desarmar: foge para guardar a vida
-      if (bomba.t < precisa - 0.2 && !(P.accao && P.accao.quem === b)) { const fuga = Nav.ajustar(b.pos.x + (b.pos.x - bomba.x) * 2, -29); return { ir: fuga, correr: true }; }
+      if (bomba.t < precisa - 0.2 && !(P.accao && P.accao.quem === b)) { const fuga = Nav.ajustar(b.pos.x + (b.pos.x - bomba.x) * 2, Mapa.spawns.B.z - 1); return { ir: fuga, correr: true }; }
       const outro = P.accao && P.accao.tipo === "desarmar" && P.accao.quem !== b;
       const candidatos = vivos("CT").filter(a => !a.jogador && !a.remoto).sort((x, y) => dist(x.pos, bomba) + (x.kit ? 0 : 8) - dist(y.pos, bomba) - (y.kit ? 0 : 8));
       if (!outro && candidatos[0] === b) {
@@ -2002,7 +2056,7 @@ const Partida = (() => {
       // o tempo está a acabar: todos para o local
       const ir = P.t < 35 && b.rota.length > 1 ? b.rota[b.rota.length - 1] : b.rota[0];
       const chegou = dist(b.pos, ir) < 1.5;
-      return { ir: chegou ? null : ir, correr: P.t < 45 || dist(b.pos, Mapa.zonas[P.plano]) > 20, olhar: mem || (chegou ? { x: 0, z: -28 } : null), varrer: chegou };
+      return { ir: chegou ? null : ir, correr: P.t < 45 || dist(b.pos, Mapa.zonas[P.plano]) > 20, olhar: mem || (chegou ? { x: 0, z: Mapa.spawns.B.z } : null), varrer: chegou };
     }
     // defensores: rodam quando vários inimigos são vistos num local
     const vistos = vivos("T").filter(e => e.vistoPor === "CT" && P.relogio - e.visto < 6);
@@ -2442,7 +2496,9 @@ const UI = (() => {
       const cx = (c.min.x + c.max.x) / 2, cz = (c.min.z + c.max.z) / 2, meia = Math.hypot(c.max.x - c.min.x, c.max.z - c.min.z) / 2;
       if (perto(cx, cz, meia)) radar.fillRect(c.min.x * E, c.min.z * E, (c.max.x - c.min.x) * E, (c.max.z - c.min.z) * E);
     }
-    radar.font = "bold 15px sans-serif"; radar.textAlign = "center"; radar.fillStyle = "#ffb26b";
+    radar.textAlign = "center"; radar.font = "9px sans-serif"; radar.fillStyle = "#e8edf2";
+    for (const [n, a, b, c, d] of Mapa.nomes) { const x = (a + c) / 2, z = (b + d) / 2; if (perto(x, z, 4)) { radar.save(); radar.translate(x * E, z * E); radar.rotate(-yaw); radar.fillText(n, 0, 3); radar.restore(); } }
+    radar.font = "bold 15px sans-serif"; radar.fillStyle = "#ffb26b";
     for (const [n, z] of Object.entries(Mapa.zonas)) if (perto(z.x, z.z, 4)) {
       radar.save(); radar.translate(z.x * E, z.z * E); radar.rotate(-yaw); radar.fillText(n, 0, 5); radar.restore();
     }
@@ -2470,6 +2526,8 @@ const UI = (() => {
     // tu, ao centro, a olhar para cima
     radar.save(); radar.translate(R, R); radar.fillStyle = "#6dff9c"; radar.strokeStyle = "rgba(0,0,0,.6)"; radar.lineWidth = 1;
     radar.beginPath(); radar.moveTo(0, -8); radar.lineTo(5.5, 6); radar.lineTo(0, 3); radar.lineTo(-5.5, 6); radar.closePath(); radar.fill(); radar.stroke(); radar.restore();
+    const aqui = Mapa.nomeEm(px, pz);
+    if (aqui) { radar.font = "bold 12px sans-serif"; radar.textAlign = "center"; radar.fillStyle = "#ffd23c"; radar.strokeStyle = "rgba(0,0,0,.8)"; radar.lineWidth = 3; radar.strokeText(aqui, R, TAM_RADAR - 16); radar.fillText(aqui, R, TAM_RADAR - 16); }
   }
   // ----- elementos próprios da partida -----
   let faixaT = 0, vermelho = 0, origemDano = null, cego = 0;
