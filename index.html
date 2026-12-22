@@ -594,7 +594,65 @@ const Personagens = (() => {
     tocar("idle"); mixer.update(0);
     return { g, atualizar, trocar, apanhar, acoes };
   }
-  return { criar, carregado, prontos };
+  // braços em primeira pessoa: recorta antebraço e mão do soldado, na pose de segurar a arma
+  const recortes = {};
+  function recortar(nome, ladoNome) {
+    const chave = nome + ladoNome; if (recortes[chave]) return recortes[chave];
+    const fonte = prontos[nome], corpo = GLTF_EXTRA.clone(fonte.scene);
+    corpo.updateMatrixWorld(true);
+    // pose de base (braços abertos, palmas para baixo) e dedos fechados
+    corpo.traverse(o => { if (o.isSkinnedMesh) o.skeleton.pose(); });
+    corpo.updateMatrixWorld(true);
+    const lugar = sufixo => { let r = null; corpo.traverse(o => { if (!r && o.isBone && o.name.endsWith(sufixo)) r = o.getWorldPosition(new THREE.Vector3()); }); return r; };
+    const dedos = lugar(ladoNome + "HandMiddle1") || lugar(ladoNome + "HandIndex1"), base = lugar(ladoNome + "Hand");
+    if (dedos && base) {
+      const eixo = dedos.clone().sub(base).normalize().cross(new THREE.Vector3(0, -1, 0)).normalize(), ossos = [];
+      corpo.traverse(o => { if (o.isBone && new RegExp(ladoNome + "Hand(Index|Middle|Ring|Pinky)[123]$").test(o.name)) ossos.push(o); });
+      for (const o of ossos) {
+        const pai = o.parent.getWorldQuaternion(new THREE.Quaternion()), roda = new THREE.Quaternion().setFromAxisAngle(eixo, o.name.endsWith("1") ? 0.75 : 0.95);
+        o.quaternion.premultiply(pai.clone().invert().multiply(roda).multiply(pai));
+        o.updateMatrixWorld(true);
+      }
+    }
+    const doBraco = new RegExp(ladoNome + "(ForeArm|Hand)"), pecas = [], p = new THREE.Vector3();
+    let cotovelo = null, pulso = null;
+    corpo.traverse(o => {
+      if (o.isBone && o.name.endsWith(ladoNome + "ForeArm")) cotovelo = o.getWorldPosition(new THREE.Vector3());
+      if (o.isBone && o.name.endsWith(ladoNome + "Hand")) pulso = o.getWorldPosition(new THREE.Vector3());
+      if (!o.isSkinnedMesh) return;
+      o.skeleton.update();
+      const g = o.geometry, pos = g.attributes.position, si = g.attributes.skinIndex, sw = g.attributes.skinWeight;
+      const dentro = new Uint8Array(pos.count), novo = new Float32Array(pos.count * 3);
+      for (let i = 0; i < pos.count; i++) {
+        let peso = 0; for (let k = 0; k < 4; k++) if (doBraco.test(o.skeleton.bones[si.getComponent(i, k)].name)) peso += sw.getComponent(i, k);
+        dentro[i] = peso > 0.5 ? 1 : 0;
+        p.fromBufferAttribute(pos, i); o.applyBoneTransform(i, p); p.applyMatrix4(o.matrixWorld); p.toArray(novo, i * 3);
+      }
+      const ind = g.index ? g.index.array : Array.from({ length: pos.count }, (_, i) => i), sel = [];
+      for (let t = 0; t < ind.length; t += 3) if (dentro[ind[t]] && dentro[ind[t + 1]] && dentro[ind[t + 2]]) sel.push(ind[t], ind[t + 1], ind[t + 2]);
+      if (!sel.length) return;
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute("position", new THREE.BufferAttribute(novo, 3));
+      if (g.attributes.uv) geo.setAttribute("uv", g.attributes.uv);
+      geo.setIndex(sel); geo.computeVertexNormals();
+      pecas.push({ geo, material: o.material });
+    });
+    return (recortes[chave] = cotovelo && pulso && pecas.length ? { pecas, cotovelo, pulso } : null);
+  }
+  function braco(lado, atacante, cotovelo, mao) {
+    const nome = atacante ? "terrorista" : "defensor"; if (!prontos[nome]) return null;
+    const r = recortar(nome, lado === "D" ? "Right" : "Left"); if (!r) return null;
+    const g = new THREE.Group(), dentro = new THREE.Group();
+    for (const x of r.pecas) { const m = new THREE.Mesh(x.geo, x.material); m.position.copy(r.cotovelo).negate(); dentro.add(m); }
+    // alinha os dedos com a direção do braço e vira a palma para a arma
+    const base = (frente, palma) => { const x = frente.clone().normalize(), y = palma.clone().addScaledVector(x, -palma.dot(x)).normalize(); return new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, y, x.clone().cross(y))); };
+    const de = r.pulso.clone().sub(r.cotovelo), para = mao.clone().sub(cotovelo).normalize();
+    const palma = lado === "D" ? new THREE.Vector3(-1, 0.1, 0) : new THREE.Vector3(0.5, 0.85, 0);
+    g.quaternion.copy(base(para, palma).multiply(base(de, new THREE.Vector3(0, -1, 0)).invert()));
+    const pulso = mao.clone().addScaledVector(para, -0.075).addScaledVector(palma.normalize(), -0.03);
+    g.position.copy(pulso).addScaledVector(para, -de.length()); g.add(dentro); return g;
+  }
+  return { criar, braco, carregado, prontos };
 })();
 
 // ---------- MÓDULO: Mapas (Armazém, Cidade Deserta, Base Militar) ----------
@@ -1222,18 +1280,19 @@ const Armas = (() => {
     const topo = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.035, 0.03), new THREE.MeshLambertMaterial({ color: 0x22262b })); topo.position.y = 0.075;
     g.add(corpo, topo); g.position.set(0, -0.02, -0.04); return g;
   }
+  const braco = (lado, laranja, cotovelo, mao) => Personagens.braco(lado, laranja, cotovelo, mao) || Modelos.braco(lado, laranja, cotovelo, mao);
   function montar() {
     const id = idAtual() || a.granada, cat = a.def().cat, v = (x, y, z) => new THREE.Vector3(x, y, z), laranja = equipaVista === "A";
     porta.clear(); bracos.clear(); maoEsq.clear();
     atual = a.slot === "granada" ? modeloGranada() : (modelos[id] || (modelos[id] = Modelos.arma(id)));
     porta.add(atual);
     if (cat === "longa") {
-      bracos.add(Modelos.braco("D", laranja, v(0.2, -0.27, 0.36), v(0.025, -0.085, 0.07)));
-      maoEsq.add(Modelos.braco("E", laranja, v(-0.21, -0.25, -0.05), v(-0.045, -0.085, -0.24)));
+      bracos.add(braco("D", laranja, v(0.2, -0.27, 0.36), v(0.025, -0.085, 0.07)));
+      maoEsq.add(braco("E", laranja, v(-0.21, -0.25, -0.05), v(-0.045, -0.085, -0.24)));
     } else if (cat === "curta") {
-      bracos.add(Modelos.braco("D", laranja, v(0.17, -0.27, 0.31), v(0.022, -0.085, 0.045)));
-      maoEsq.add(Modelos.braco("E", laranja, v(-0.2, -0.28, 0.22), v(-0.025, -0.11, 0.03)));
-    } else bracos.add(Modelos.braco("D", laranja, v(0.17, -0.27, 0.3), v(0.02, -0.07, 0.04)));
+      bracos.add(braco("D", laranja, v(0.17, -0.27, 0.31), v(0.022, -0.085, 0.045)));
+      maoEsq.add(braco("E", laranja, v(-0.2, -0.28, 0.22), v(-0.025, -0.11, 0.03)));
+    } else bracos.add(braco("D", laranja, v(0.17, -0.27, 0.3), v(0.02, -0.07, 0.04)));
     clarao.position.set(0, 0.012, (a.def().boca || (DADOS_MODELOS.armas[id] || {}).boca || -0.5) - 0.045);
   }
   // clarão do cano
@@ -1612,6 +1671,7 @@ const Partida = (() => {
   Personagens.carregado.then(() => {
     const m = Personagens.prontos.bomba;
     if (m) { c4.children.filter(o => o.isMesh && o !== led).forEach(o => c4.remove(o)); const b = m.scene.clone(); const cx = new THREE.Box3().setFromObject(b), t = cx.getSize(new THREE.Vector3()), e = 0.45 / Math.max(t.x, t.z); led.scale.setScalar(0.5); b.scale.multiplyScalar(e); b.position.set(-(cx.min.x + cx.max.x) / 2 * e, -cx.min.y * e, -(cx.min.z + cx.max.z) / 2 * e); c4.add(b); led.position.y = t.y * e + 0.01; }
+    if (P.ativa) Armas.vestir(P.eu.lado === "T" ? "A" : "B");
     // partida começada antes de os modelos estarem prontos: troca os robôs
     if (P.ativa) [...P.bots, ...P.amigos].forEach(vestirBot);
   });
