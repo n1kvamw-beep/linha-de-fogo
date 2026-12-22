@@ -811,6 +811,14 @@ const Mapa = (() => {
       caixote(s * 26, -36); caixote(s * 27.4, -36); caixote(s * 26.7, -36, 1.4, 1.4); caixote(s * 34, -28); baixo(s * 34, -26.8);
       sacos(s * 30, -23, 4); sacos(s * 37, -36, 4, false); muro(s * 22, -28, 4, false); caixote(s * 39, -42); caixote(s * 21, -42);
     }
+    // lado dos defensores: portas nas entradas e paredes que dividem os locais
+    paredePortas("x", -42, -6, 6, 4.2, [[0, 3.6]]); paredePortas("x", -24, -6, 6, 4.2, [[0, 3]]);
+    for (const s of [-1, 1]) {
+      paredePortas("z", s * 18, -36, -30, 4.2, [[-33, 2.8]]);
+      paredePortas("z", s * 32, -44, -34, 3.6, [[-39, 2.6]]);
+      bloco(s * 25, 0, -30, 6, 2.8, 0.6, M.tijolo);
+    }
+    paredePortas("x", -20, -36, -30, 4.2, [[-33, 3]]); paredePortas("x", -20, 32, 40, 4.2, [[36, 3.4]]);
     // meio e rotas (os dois muros altos cortam a linha de tiro de base a base)
     bloco(0, 0, -36, 7.4, 3.2, 1, M.tijolo); bloco(0, 0, 38, 5, 3.2, 1, M.tijolo);
     caixote(-6, 4); caixote(6, 12); baixo(6, 10.8); muro(0, 2, 5); caixote(-2.5, -28); baixo(3, -16); sacos(0, 18, 3);
@@ -846,7 +854,14 @@ const Mapa = (() => {
   const juntas = g => { g.strokeStyle = "rgba(0,0,0,.28)"; g.lineWidth = 3; g.strokeRect(0, 0, 128, 128); g.beginPath(); g.moveTo(0, 64); g.lineTo(128, 64); g.stroke(); };
   const mat = t => new THREE.MeshLambertMaterial({ map: t });
   const T = {
-    medina: () => T.deserto(),
+    // tons escuros e frios: os dois soldados destacam-se do fundo
+    medina: () => ({
+      ...T.deserto(),
+      chao: mat(textura("#4f545a", juntas)),
+      parede: mat(textura("#5d6f7e", tijolos(0, "#3c4a55"))),
+      tijolo: mat(textura("#7d4a3c", tijolos(0, "#4e2e26"))),
+      caixa: mat(textura("#7a5a33", madeira))
+    }),
     deserto: () => ({
       chao: mat(textura("#c79a62", g => { for (let i = 0; i < 260; i++) { g.fillStyle = Math.random() < 0.5 ? "rgba(90,60,25,.25)" : "rgba(255,235,190,.25)"; g.fillRect(acaso(0, 128), acaso(0, 128), acaso(1, 4), acaso(1, 3)); } })),
       parede: mat(textura("#c2a06e", g => { g.fillStyle = "rgba(95,65,30,.45)"; for (let y = 0; y < 128; y += 32) { g.fillRect(0, y, 128, 3); for (let x = (y / 32 % 2) * 32; x < 128; x += 64) g.fillRect(x, y, 3, 32); } })),
@@ -874,7 +889,7 @@ const Mapa = (() => {
     })
   };
   const LUZ = {
-    medina: { fundo: 0xe8d2a8, nevoeiro: [70, 190], hemi: [0xfff0d0, 0xa8844f, 1.7], sol: [0xffeecb, 2.5, 26, 55, 16], ceu: [[0, "#3f7fc4"], [0.45, "#a9c9e6"], [0.5, "#f2dcb5"], [1, "#d9c08f"]] },
+    medina: { fundo: 0xb4c6d8, nevoeiro: [80, 210], hemi: [0xeaf2ff, 0x6a6a70, 2.0], sol: [0xfff4e0, 2.4, 26, 55, 16], ceu: [[0, "#3f7fc4"], [0.45, "#a9c9e6"], [0.5, "#dbe6ee"], [1, "#8a949c"]] },
     deserto: { fundo: 0xe8d2a8, nevoeiro: [55, 150], hemi: [0xfff0d0, 0xa8844f, 1.6], sol: [0xffeecb, 2.6, 26, 42, 16], ceu: [[0, "#3f7fc4"], [0.45, "#a9c9e6"], [0.5, "#f2dcb5"], [1, "#d9c08f"]] },
     armazem: { fundo: 0x7d93a8, nevoeiro: [45, 110], hemi: [0xcfe0f5, 0x5a4a3a, 1.5], sol: [0xffe0b8, 2.0, 18, 40, 14], ceu: null },
     cidade: { fundo: 0xe6d3ae, nevoeiro: [50, 140], hemi: [0xfff0d0, 0xa88a5a, 1.7], sol: [0xfff1d0, 2.7, 30, 45, -10], ceu: [[0, "#3f7fc4"], [0.45, "#a9c9e6"], [0.5, "#f2dcb5"], [1, "#d9c08f"]] },
