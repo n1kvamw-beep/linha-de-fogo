@@ -406,7 +406,7 @@ const Som = (() => {
   function ambiente() {
     if (!ctx) return;
     if (amb) { try { amb.stop(); } catch (e) {} amb = null; }
-    const c = { deserto: [600, "bandpass", 0.08, 0.14], armazem: [200, "lowpass", 0.05, 0.1], cidade: [650, "bandpass", 0.09, 0.15], base: [380, "bandpass", 0.08, 0.2] }[mapaId];
+    const c = { medina: [600, "bandpass", 0.08, 0.14], deserto: [600, "bandpass", 0.08, 0.14], armazem: [200, "lowpass", 0.05, 0.1], cidade: [650, "bandpass", 0.09, 0.15], base: [380, "bandpass", 0.08, 0.2] }[mapaId] || [200, "lowpass", 0.05, 0.1];
     const s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain(), l = ctx.createOscillator(), lg = ctx.createGain();
     s.buffer = ruido; s.loop = true; f.type = c[1]; f.frequency.value = c[0]; g.gain.value = c[2];
     l.frequency.value = c[3]; lg.gain.value = c[2] * 0.7; l.connect(lg); lg.connect(g.gain); l.start();
