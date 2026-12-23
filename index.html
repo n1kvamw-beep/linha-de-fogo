@@ -250,6 +250,7 @@ button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px s
   <div class="tb" data-a="loja">Loja</div>
   <div class="tb" data-a="placar">Tab</div>
   <div class="tb" data-a="largar">C4</div>
+  <div class="tb" data-a="soltar">Largar</div>
   <div class="tb" data-a="pausa">II</div>
 </div>
 <div id="editor" class="oculto">
@@ -592,7 +593,19 @@ const Personagens = (() => {
     }
     const apanhar = () => { if (!noAr) { tocar("pickup"); umaVez = 0.8; } };
     tocar("idle"); mixer.update(0);
-    return { g, atualizar, trocar, apanhar, acoes };
+    const osso = sufixo => { let r = null; corpo.traverse(o => { if (!r && o.isBone && o.name.endsWith(sufixo)) r = o; }); return r; };
+    const cabeca = osso("Head"), anca = osso("Hips"), pescoco = osso("Neck"), joelhoD = osso("RightLeg"), joelhoE = osso("LeftLeg");
+    const p = new THREE.Vector3(), q = new THREE.Vector3();
+    // caixas: [perna direita, perna esquerda, tronco, cabeça]
+    function caixas(malhas) {
+      if (!cabeca || !anca || !pescoco || !joelhoD || !joelhoE) return;
+      const pai = g.parent; pai.updateWorldMatrix(true, true);
+      const por = (m, ponto) => m.position.copy(pai.worldToLocal(ponto));
+      por(malhas[0], joelhoD.getWorldPosition(p)); por(malhas[1], joelhoE.getWorldPosition(p));
+      anca.getWorldPosition(p); pescoco.getWorldPosition(q); por(malhas[2], p.lerp(q, 0.5));
+      cabeca.getWorldPosition(p); p.y += 0.09; por(malhas[3], p);
+    }
+    return { g, atualizar, trocar, apanhar, caixas, acoes };
   }
   // braços em primeira pessoa: recorta antebraço e mão do soldado, na pose de segurar a arma
   const recortes = {};
@@ -792,8 +805,31 @@ const Mapa = (() => {
     ["Meio TR", -4, 22, 4, 42], ["Meio", -8, -8, 8, 22], ["Janela", -4, -20, 4, -8], ["Meio CT", -6, -42, 6, -20],
     ["Escuro", -28, 30, -4, 36], ["Cozinha", 4, 28, 30, 34], ["Ligação B", -30, -6, -8, 0], ["Ligação A", 8, 2, 20, 8], ["Rotação B", -18, -36, -6, -30], ["Rotação A", 6, -36, 18, -30]
   ];
+  // relevo: [x0, z0, x1, z1, altura, comprimento da descida, degraus (0 = rampa lisa)]
+  const MESAS = [
+    [30, -8, 40, 14, 1.5, 8, 0], [-40, 4, -24, 14, 1.25, 8, 0], [-8, -6, 8, 0, 0.9, 6, 0],
+    [22, 0, 32, 8, 1.5, 10, 6], [-30, -6, -24, 0, 1.25, 8, 5], [36, -30, 42, -26, 1.0, 4, 4], [-42, -30, -36, -26, 1.0, 4, 4]
+  ];
+  const alturaMedina = (x, z, soRampas) => {
+    let h = 0;
+    for (const [a, b, c, d, alt, len, n] of MESAS) {
+      if (soRampas && n) continue;
+      const fora = Math.max(a - x, x - c, b - z, z - d, 0); if (fora >= len) continue;
+      h = Math.max(h, n ? alt * Math.min(n, Math.floor(n + 1 - fora * n / len)) / n : alt * (1 - fora / len));
+    }
+    return h;
+  };
   function construirMedina() {
-    bloco(0, -1, 0, 90, 1, 114, M.chao, { semSombra: true });
+    const solo = lencol(0, 0, 90, 114, 90, 114, M.chao, 0); solo.receiveShadow = true; solidos.push(solo);
+    const uv = solo.geometry.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * 45, uv.getY(i) * 57);
+    // nas escadas o chão fica por baixo: quem se vê (e trava as balas) são os degraus
+    const pt = solo.geometry.attributes.position; for (let i = 0; i < pt.count; i++) pt.setY(i, alturaMedina(pt.getX(i), pt.getZ(i), true));
+    solo.geometry.computeVertexNormals(); solo.geometry.computeBoundingSphere();
+    // degraus visíveis das escadas
+    for (const [a, b, c, d, alt, len, n] of MESAS) for (let k = 1; k <= n; k++) {
+      const e = len * (n - k + 1) / n;
+      solidos.push(bloco((a + c) / 2, 0, (b + d) / 2, c - a + 2 * e, alt * k / n + 0.004 * k, d - b + 2 * e, M.tijolo, { decor: true }));
+    }
     const X0 = -44, Z0 = -56, C = 2, L = 44, A = 56;
     const cheia = [...Array(A)].map((_, j) => [...Array(L)].map((_, i) => { const x = X0 + (i + 0.5) * C, z = Z0 + (j + 0.5) * C; return !MEDINA.some(([, a, b, c, d]) => x > a && x < c && z > b && z < d); }));
     // junta células cheias em blocos grandes (menos caixas = mais rápido)
@@ -807,6 +843,7 @@ const Mapa = (() => {
     }
     bloco(-45.3, 0, 0, 0.6, 8, 114, M.tijolo); bloco(45.3, 0, 0, 0.6, 8, 114, M.tijolo); bloco(0, 0, -57.3, 90, 8, 0.6, M.tijolo); bloco(0, 0, 57.3, 90, 8, 0.6, M.tijolo);
     // cobertura: locais de bomba
+    const s0 = objetos.length, c0 = colisores.length;
     for (const s of [-1, 1]) {
       caixote(s * 26, -36); caixote(s * 27.4, -36); caixote(s * 26.7, -36, 1.4, 1.4); caixote(s * 34, -28); baixo(s * 34, -26.8);
       sacos(s * 30, -23, 4); sacos(s * 37, -36, 4, false); muro(s * 22, -28, 4, false); caixote(s * 39, -42); caixote(s * 21, -42);
@@ -825,6 +862,11 @@ const Mapa = (() => {
     caixote(-38, 4); caixote(-25, 13); carro(-31, 8, true, M.azul); baixo(-34.6, -12); caixote(-40.5, -16); sacos(-32, 28, 2);
     caixote(38, 16); carro(36, -4, false, M.amarelo); baixo(33, 8); caixote(34, 38); sacos(24, 4, 3, false); caixote(-16, -2); baixo(14, 3);
     caixote(-12, 48); caixote(12, 46); caixote(-7, -50); caixote(7, -46);
+    // separa os lados A e B: não se vê de um local para o outro
+    bloco(0, 0, -33, 1, 4.2, 8, M.tijolo);
+    // a cobertura assenta no relevo
+    for (const o of objetos.slice(s0)) o.position.y += altura(o.position.x, o.position.z);
+    for (const c of colisores.slice(c0)) { const h = altura((c.min.x + c.max.x) / 2, (c.min.z + c.max.z) / 2); c.min.y += h; c.max.y += h; }
   }
 
   const INFO = {
@@ -985,7 +1027,7 @@ const Mapa = (() => {
 
   const DEF = {
     medina: {
-      meia: { x: 45, z: 57 }, spawnZ: 48, nomes: MEDINA,
+      meia: { x: 45, z: 57 }, spawnZ: 48, nomes: MEDINA, relevo: alturaMedina,
       zonas: { A: { x: 30, z: -32 }, B: { x: -30, z: -32 } },
       postos: { A: [[23, -41], [39, -38], [36, -23], [22, -23]], B: [[-23, -41], [-39, -38], [-36, -23], [-22, -23]], M: [[0, -24], [3, -39], [-3, -39], [0, -12]] },
       rotas: { A: { principal: [36, 0], flanco: [26, 4], meio: [[0, 10], [14, 5]] }, B: { principal: [-33, -8], flanco: [-20, -3], meio: [[0, 10], [-18, -3]] } },
@@ -1385,7 +1427,23 @@ const Armas = (() => {
     if (a.slot !== slot) anterior = a.slot;
     a.slot = slot; a.recarga = 0; a.rajada = 0; a.mira = 0; a.troca = slot === "faca" ? 0.3 : 0.45; solto = false; montar(); Som.trocar();
   };
-  a.melhorArma = () => a.escolher(a.inv.primaria ? "primaria" : "pistola", true);
+  a.melhorArma = () => a.escolher(a.inv.primaria ? "primaria" : a.inv.pistola ? "pistola" : "faca", true);
+  // tira do inventário o que está na mão
+  a.retirar = () => {
+    if (a.slot === "faca") return null;
+    if (a.slot === "granada") {
+      const id = a.granada; if (!(a.inv.granadas[id] > 0)) return null;
+      a.inv.granadas[id] = 0; a.melhorArma(); return { tipo: "granada", id };
+    }
+    const id = a.inv[a.slot]; if (!id) return null;
+    const mun = a.inv.municao[id]; a.inv[a.slot] = null; delete a.inv.municao[id]; a.melhorArma();
+    return { tipo: "arma", id, mun };
+  };
+  // equipa uma arma do chão e devolve a que estava no mesmo lugar
+  a.apanhar = (id, mun) => {
+    const s = ARMAS[id].slot, velha = a.inv[s] ? { id: a.inv[s], mun: a.inv.municao[a.inv[s]] } : null;
+    a.inv[s] = id; a.inv.municao[id] = mun ? { ...mun } : cheio(id); a.escolher(s, true); return velha;
+  };
   a.ultima = () => a.escolher(anterior);
   a.rodar = d => { const l = ["primaria", "pistola", "faca", "granada"].filter(a.temSlot); a.escolher(l[(l.indexOf(a.slot) + d + l.length) % l.length]); };
   a.dar = id => { const s = ARMAS[id].slot; a.inv[s] = id; a.inv.municao[id] = cheio(id); a.escolher(s, true); };
@@ -1785,7 +1843,7 @@ const Partida = (() => {
   }
   function terminar() {
     P.bots.forEach(b => cena.remove(b.g)); P.amigos.forEach(b => cena.remove(b.g)); P.bots = []; P.amigos = []; P.atores = []; P.ativa = false; P.modo = "solo"; P.ultimaRonda = null;
-    c4.visible = bola.visible = false; luzC4.intensity = 0; Granadas.limpar(); UI.limparPartida(); Loja.fechar(true);
+    c4.visible = bola.visible = false; luzC4.intensity = 0; limparItens(); Granadas.limpar(); UI.limparPartida(); Loja.fechar(true);
   }
 
   // ---- compras dos bots ----
@@ -1833,7 +1891,7 @@ const Partida = (() => {
       P.atores.forEach(a => { a.dinheiro = REGRAS.inicio; a.vivo = false; }); P.derrotas = { nos: 0, eles: 0 };
       UI.faixa("Troca de lados", P.eu.lado === "T" ? "Agora atacas" : "Agora defendes", 4);
     } else UI.faixa("Ronda " + P.ronda, "B abre a loja · Enter começa já", 4);
-    P.fase = "congelar"; P.t = REGRAS.congelar; P.plantada = P.caida = P.accao = null; c4.visible = bola.visible = false; luzC4.intensity = 0;
+    P.fase = "congelar"; P.t = REGRAS.congelar; P.plantada = P.caida = P.accao = null; c4.visible = bola.visible = false; luzC4.intensity = 0; limparItens();
     P.plano = escolher(["A", "B"]); P.executar = false;
     const cont = { T: 0, CT: 0 };
     const postos = ["A", "B", "A", "B", "M"].sort(() => Math.random() - 0.5);
@@ -1923,8 +1981,80 @@ const Partida = (() => {
       UI.abate(autor ? autor.nome : "C4", tx, zona === "cabeca", nosso); evt({ k: "abate", a: autor ? autor.nome : "C4", v: tx, hs: zona === "cabeca" ? 1 : 0, n: nosso ? 1 : 0, at: autor ? autor.time : "" }); }
     if (P.portador === v) { P.portador = null; const p = pos(v); P.caida = Nav.ajustar(p.x, p.z); c4.position.set(P.caida.x, Mapa.altura(P.caida.x, P.caida.z), P.caida.z); c4.visible = true; if (v.lado === P.eu.lado) UI.faixa("C4 caída", "Alguém tem de a apanhar", 2); }
     if (P.accao && P.accao.quem === v) P.accao = null;
+    largarTudoDe(v);
     if (v.jogador) { v.kit = false; v.armadura = 0; v.capacete = false; Loja.fechar(); UI.faixa("Morreste", "Clica para mudar de colega", 3); }
     else v.queda = 0;
+  }
+
+  // ---- armas e granadas no chão ----
+  let itens = [], usarAntes = false;
+  const nomeItem = it => it.tipo === "granada" ? GRANADAS[it.id].nome : ARMAS[it.id].nome;
+  // ponto de apoio: o chão ou o topo de um caixote por baixo; nunca se atravessa
+  function apoio(x, z, y) {
+    let h = Mapa.altura(x, z);
+    for (const c of Mapa.colisores) if (x > c.min.x && x < c.max.x && z > c.min.z && z < c.max.z && c.max.y <= y + 0.4 && c.max.y > h) h = c.max.y;
+    return h;
+  }
+  function soltar(tipo, id, x, y, z, mun) {
+    if (!Nav.andavel(x, z)) ({ x, z } = Nav.ajustar(x, z));
+    let malha;
+    if (tipo === "arma") { malha = new THREE.Group(); const m = Modelos.arma(id); m.rotation.z = Math.PI / 2; malha.add(m); }
+    else malha = new THREE.Mesh(new THREE.SphereGeometry(0.09, 10, 8), new THREE.MeshLambertMaterial({ color: GRANADAS[id].cor }));
+    malha.rotation.y = Math.random() * 6.28; y = Math.max(y, Mapa.altura(x, z)) + 0.9;
+    malha.position.set(x, y, z); cena.add(malha);
+    itens.push({ tipo, id, mun, malha, vy: 0, chao: apoio(x, z, y) + (tipo === "arma" ? 0.09 : 0.11), t: P.relogio });
+  }
+  function tirarItem(it) { cena.remove(it.malha); itens = itens.filter(o => o !== it); }
+  function limparItens() { itens.forEach(it => cena.remove(it.malha)); itens = []; }
+  function largarTudoDe(v) {
+    if (P.modo !== "solo") return;
+    const p = pos(v), inv = v.jogador ? Armas.inv : null;
+    const armas = inv ? [inv.primaria, inv.pistola] : [v.primaria, v.pistola];
+    const granadas = inv ? Object.keys(inv.granadas).filter(t => inv.granadas[t] > 0) : v.granadas;
+    let n = 0; const junto = (tipo, id, mun) => { const an = n++ * 2.1; soltar(tipo, id, p.x + Math.cos(an) * 0.6, p.y || 0, p.z + Math.sin(an) * 0.6, mun); };
+    armas.filter(Boolean).forEach(id => junto("arma", id, inv ? inv.municao[id] : null));
+    granadas.forEach(id => junto("granada", id));
+  }
+  // botão "Largar": deita fora o que tens na mão
+  function largarArma() {
+    if (!P.ativa || P.modo !== "solo" || !P.eu.vivo || P.fase === "congelar") return;
+    const saiu = Armas.retirar(); if (!saiu) return;
+    soltar(saiu.tipo, saiu.id, Jogador.pos.x - Math.sin(Jogador.yaw) * 1.5, Jogador.pos.y, Jogador.pos.z - Math.cos(Jogador.yaw) * 1.5, saiu.mun);
+  }
+  function botApanha(b) {
+    for (const it of itens) {
+      if (Math.hypot(it.malha.position.x - b.pos.x, it.malha.position.z - b.pos.z) > 1.1 || Math.abs(it.malha.position.y - b.pos.y) > 1.4 || P.relogio - it.t < 0.8) continue;
+      if (it.tipo === "granada") { if (b.granadas.length >= 2 || b.granadas.includes(it.id)) continue; b.granadas.push(it.id); tirarItem(it); return; }
+      const lugar = ARMAS[it.id].slot, velha = b[lugar];
+      if (velha && ARMAS[velha].preco >= ARMAS[it.id].preco) continue;
+      tirarItem(it); if (velha) soltar("arma", velha, b.pos.x, b.pos.y, b.pos.z);
+      b[lugar] = it.id; b.arma = b.primaria || b.pistola; b.balas = ARMAS[b.arma].carregador; b.recarga = 0; b.modelo.trocar(b.arma);
+      if (b.modelo.apanhar) b.modelo.apanhar();
+      return;
+    }
+  }
+  function atualizarItens(dt, usarE) {
+    const premiu = usarE && !usarAntes; usarAntes = usarE;
+    for (const it of itens) {
+      const m = it.malha.position;
+      if (m.y > it.chao) { it.vy -= 12 * dt; m.y = Math.max(it.chao, m.y + it.vy * dt); }
+    }
+    for (const b of P.bots) if (b.vivo && !b.alvo && !(P.accao && P.accao.quem === b)) botApanha(b);
+    const eu = P.eu; if (!eu.vivo || P.fase === "congelar") return;
+    let perto = null, d = 1.8;
+    for (const it of itens) { const k = Math.hypot(it.malha.position.x - Jogador.pos.x, it.malha.position.z - Jogador.pos.z); if (k < d && Math.abs(it.malha.position.y - Jogador.pos.y) < 1.4) { d = k; perto = it; } }
+    if (!perto) return;
+    const inv = Armas.inv, falta = perto.tipo === "granada" ? !inv.granadas[perto.id] : !inv[ARMAS[perto.id].slot];
+    // lugar vazio: apanha ao passar; ocupado: troca com o botão Usar
+    const apanha = falta ? d < 1.1 && P.relogio - perto.t > 1 : perto.tipo === "arma" && premiu && !podePlantar(eu) && !podeDesarmar(eu);
+    if (!apanha) {
+      if (!falta && perto.tipo === "arma" && !perto.avisado) { perto.avisado = true; UI.faixa(nomeItem(perto), "Carrega em Usar (E) para trocar", 1.5); }
+      return;
+    }
+    tirarItem(perto);
+    if (perto.tipo === "granada") Armas.darGranada(perto.id);
+    else { const velha = Armas.apanhar(perto.id, perto.mun); if (velha) soltar("arma", velha.id, Jogador.pos.x, Jogador.pos.y, Jogador.pos.z, velha.mun); }
+    UI.faixa("Apanhaste", nomeItem(perto), 1.2);
   }
 
   // ---- bomba ----
@@ -2182,6 +2312,7 @@ const Partida = (() => {
     if (b.modelo.atualizar) {
       b.g.position.copy(b.pos); b.g.rotation.y = b.yaw; b.g.scale.y = b.altura / 1.8;
       b.modelo.atualizar(dt, andou, b.altura, b.pos.y - Mapa.altura(b.pos.x, b.pos.z), !!(P.accao && P.accao.quem === b));
+      b.modelo.caixas(b.malhas);
       return;
     }
     b.andou += andou * dt * 2.4;
@@ -2212,6 +2343,7 @@ const Partida = (() => {
       atualizarAmigo(am, dt);
     }
     P.bots.forEach(b => pensar(b, dt));
+    if (P.modo === "solo") atualizarItens(dt, !!usarE);
 
     // apanhar a C4 caída
     if (P.caida) {
@@ -2418,7 +2550,7 @@ const Partida = (() => {
     Rede.tic(dt);
   }
 
-  return Object.assign(P, { iniciarCliente, aplicarFoto, aplicarEvento, fotografia, contacto, receberEstado, golpeAmigo, tiroAmigo, compraAmigo, largarC4Amigo, granadaAmigo, amigoSair, idArma, aoLancar, REGRAS, iniciar, terminar, atualizar, ferir, ruido, largarC4, comecarJa, espectar, malhasInimigas, naZona, podePlantar, podeDesarmar, pos, vivos, acabar, novaRonda });
+  return Object.assign(P, { largarArma, itensNoChao: () => itens, iniciarCliente, aplicarFoto, aplicarEvento, fotografia, contacto, receberEstado, golpeAmigo, tiroAmigo, compraAmigo, largarC4Amigo, granadaAmigo, amigoSair, idArma, aoLancar, REGRAS, iniciar, terminar, atualizar, ferir, ruido, largarC4, comecarJa, espectar, malhasInimigas, naZona, podePlantar, podeDesarmar, pos, vivos, acabar, novaRonda });
 })();
 
 // ---------- MÓDULO: Loja ----------
@@ -2738,6 +2870,7 @@ const Jogo = (() => {
     const slot = { Digit1: "primaria", Digit2: "pistola", Digit3: "faca", Digit4: "granada" }[e.code];
     if ((!Partida.ativa || Partida.eu.vivo) && !e.repeat) { if (slot) Armas.escolher(slot); if (e.code === "KeyQ") Armas.ultima(); }
     if (e.code === "KeyG") Partida.largarC4();
+    if (e.code === "KeyF" && !e.repeat) Partida.largarArma();
     if (e.code === "Tab") UI.placar(true);
     if (e.code === "Escape" || e.code === "KeyP") J.pausar();
   });
@@ -2827,7 +2960,7 @@ const Jogo = (() => {
 const Toque = (() => {
   // posição (fração do ecrã), tamanho base em px, texto e se tem cantos quadrados
   const DEF = { fogo: [.929, .674, 80], pulo: [.934, .463, 56], mira: [.829, .674, 56], agachar: [.829, .5, 56], usar: [.737, .584, 60],
-    recarga: [.741, .784, 52], arma: [.661, .689, 52], loja: [.661, .526, 52], placar: [.398, .074, 40, 1], largar: [.339, .074, 40, 1], pausa: [.593, .074, 40, 1] };
+    recarga: [.741, .784, 52], arma: [.661, .689, 52], loja: [.661, .526, 52], placar: [.398, .074, 40, 1], largar: [.339, .074, 40, 1], soltar: [.581, .689, 52], pausa: [.593, .074, 40, 1] };
   const lay = id => { const o = Opcoes.v.botoes[id] || {}, d = DEF[id]; return { x: o.x !== undefined ? o.x : d[0], y: o.y !== undefined ? o.y : d[1], s: o.s !== undefined ? o.s : 1 }; };
   function aplicarLayout() {
     document.querySelectorAll(".tb").forEach(b => {
@@ -2903,6 +3036,7 @@ const Toque = (() => {
     else if (acao === "placar") { placar = !placar; UI.placar(placar); el.classList.toggle("on", placar); }
     else if (acao === "pausa") Jogo.pausar();
     else if (acao === "largar") Partida.largarC4();
+    else if (acao === "soltar" && vivo) Partida.largarArma();
     if (acao === "fogo" || acao === "pulo" || acao === "usar") el.classList.toggle("on", ligado);
   }
   const sobre = t => { const o = document.elementFromPoint(t.clientX, t.clientY); return o && o.closest ? o.closest(".tb") : null; };
