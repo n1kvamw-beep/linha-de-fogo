@@ -3757,6 +3757,9 @@ Personagens.carregado.then(() => {
   corpo.traverse(o => { if (o.isMesh) o.frustumCulled = false; if (o.isBone) ossos[o.name.replace(/^mixamorig:?/, "")] = o; });
   const mixer = new THREE.AnimationMixer(corpo), parado = fonte.animations.find(c => c.name === "idle");
   if (parado) mixer.clipAction(parado).play();
+  mixer.update(0);
+  // guarda a pose base: cada fotograma parte dela, senão as rotações somam-se e o modelo deforma-se
+  const base = Object.values(ossos).map(o => [o, o.quaternion.clone()]);
 
   // AK: punho na origem, cano para -Z
   const arma = Modelos.arma("ak"); palco.add(arma);
@@ -3809,9 +3812,9 @@ Personagens.carregado.then(() => {
   const OLHAR = [[0, 0], [9.6, 0], [10.3, 0.55], [11, 0.55], [11.5, -0.4], [12.2, 0], [14, 0]];
   const YAW = -0.62; // corpo a três quartos, virado para o lado do menu
 
-  function pose(t, dt) {
+  function pose(t) {
     const c = t % DUR, mira = chave(c, MIRA), giro = chave(c, GIRO), olhar = chave(c, OLHAR), folego = Math.sin(t * 1.7);
-    mixer.update(dt);
+    for (const [o, q] of base) o.quaternion.copy(q);
     homem.rotation.y = YAW + giro * 0.45;
     palco.updateMatrixWorld(true);
     const giroQ = Q().setFromAxisAngle(V(0, 1, 0), homem.rotation.y);
@@ -3860,7 +3863,7 @@ Personagens.carregado.then(() => {
     requestAnimationFrame(quadro);
     if (menu.classList.contains("oculto") || !tela.clientWidth) { antes = agora; return; }
     const dt = Math.min(0.1, (agora - antes) / 1000 || 0); antes = agora; t += dt;
-    medir(); pose(t, dt); render.render(palco, camara);
+    medir(); pose(t); render.render(palco, camara);
     tela.classList.add("pronto");
   }
   window.__menuTerr = x => { t = x; }; // para testar uma pose
