@@ -145,6 +145,12 @@ kbd { background: #0e131a; border: 1px solid #36465a; padding: 1px 7px; border-r
 /* ---- telemóvel ---- */
 body.toque { -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; overscroll-behavior: none; }
 body.toque #slots, body.toque #semRato { display: none !important; }
+.sub-abas { margin-bottom: 10px; }
+.sub-abas button { flex: 1; }
+table.ligacoes { margin-top: 8px; }
+table.ligacoes td { vertical-align: middle; }
+table.ligacoes td:last-child { text-align: right; width: 45%; }
+table.ligacoes button { width: 100%; max-width: 190px; }
 body.comando .foco { outline: 3px solid #ffd23c; outline-offset: 2px; }
 #toque { position: fixed; inset: 0; z-index: 12; touch-action: none; }
 .tb { position: absolute; border-radius: 50%; background: rgba(20,28,38,.5); border: 2px solid rgba(255,255,255,.35); color: #fff; font: 700 10px sans-serif; letter-spacing: .5px; display: flex; align-items: center; justify-content: center; text-transform: uppercase; text-align: center; user-select: none; -webkit-user-select: none; }
@@ -366,10 +372,51 @@ const acaso = (a, b) => a + Math.random() * (b - a);
 
 // ---------- MÓDULO: Opções (guardadas no navegador) ----------
 const Opcoes = (() => {
-  const base = { som: true, musica: 60, efeitos: 100, sens: 100, fov: 80, sombras: true, particulas: true, tremor: true, numeros: true, fps: false, resolucao: 100, botoes: {}, opBotoes: 100, tamBotoes: 100 };
+  const base = { som: true, musica: 60, efeitos: 100, sens: 100, fov: 80, sombras: true, particulas: true, tremor: true, numeros: true, fps: false, resolucao: 100, botoes: {}, opBotoes: 100, tamBotoes: 100, sensCmd: 100, teclas: {}, comando: {} };
   let v = { ...base };
   try { Object.assign(v, JSON.parse(localStorage.getItem("linhafogo_opcoes") || "{}")); } catch (e) {}
   return { v, guardar() { try { localStorage.setItem("linhafogo_opcoes", JSON.stringify(v)); } catch (e) {} } };
+})();
+
+// ---------- MÓDULO: Ligacoes (teclas e botões do comando que o jogador pode mudar) ----------
+const Ligacoes = (() => {
+  // [ação, nome, teclas de origem (PC), botão de origem (comando), código interno]
+  const LISTA = [
+    ["frente", "Andar para a frente", ["KeyW"], null, "KeyW"], ["tras", "Andar para trás", ["KeyS"], null, "KeyS"],
+    ["esq", "Andar para a esquerda", ["KeyA"], null, "KeyA"], ["dir", "Andar para a direita", ["KeyD"], null, "KeyD"],
+    ["fogo", "Disparar", null, 7], ["mira", "Mirar", null, 6],
+    ["saltar", "Saltar", ["Space"], 0, "Space"], ["agachar", "Agachar", ["ControlLeft", "KeyC", "ControlRight"], 1, "ControlLeft"],
+    ["andar", "Andar devagar", ["ShiftLeft", "ShiftRight"], 10, "ShiftLeft"], ["usar", "Plantar / desarmar / apanhar (manter)", ["KeyE"], 5, "KeyE"],
+    ["recarregar", "Recarregar", ["KeyR"], 2], ["trocar", "Arma seguinte", [], 3], ["anterior", "Arma anterior", ["KeyQ"], -1],
+    ["principal", "Arma principal", ["Digit1"], -1], ["pistola", "Pistola", ["Digit2"], -1], ["faca", "Faca", ["Digit3"], -1], ["granada", "Granada", ["Digit4"], 4],
+    ["largar", "Largar a arma", ["KeyF"], 13], ["c4", "Largar a C4", ["KeyG"], 14], ["loja", "Loja", ["KeyB"], 12],
+    ["placar", "Pontuação (manter)", ["Tab"], 8], ["pausa", "Pausa", ["KeyP"], 9]
+  ];
+  const BOTOES = ["A / ✕", "B / ○", "X / □", "Y / △", "LB / L1", "RB / R1", "LT / L2", "RT / R2", "Select", "Start", "L3", "R3", "D-pad ↑", "D-pad ↓", "D-pad ←", "D-pad →"];
+  const ESPECIAIS = { Space: "Espaço", ControlLeft: "Ctrl", ControlRight: "Ctrl dir.", ShiftLeft: "Shift", ShiftRight: "Shift dir.", AltLeft: "Alt", AltRight: "Alt Gr", Tab: "Tab", CapsLock: "Caps Lock", ArrowUp: "↑", ArrowDown: "↓", ArrowLeft: "←", ArrowRight: "→" };
+  const item = a => LISTA.find(l => l[0] === a);
+  const teclas = a => Opcoes.v.teclas[a] !== undefined ? Opcoes.v.teclas[a] : item(a)[2];
+  const botao = a => Opcoes.v.comando[a] !== undefined ? Opcoes.v.comando[a] : item(a)[3];
+  const nomeTecla = c => ESPECIAIS[c] || c.replace(/^(Key|Digit)/, "").replace(/^Numpad/, "Num ");
+  return {
+    lista: LISTA, botao,
+    acao: codigo => (LISTA.find(l => l[2] && teclas(l[0]).includes(codigo)) || [])[0],
+    interno: a => item(a)[4],
+    textoTecla: a => [...new Set(teclas(a).map(nomeTecla))].slice(0, 2).join(" ou ") || "—",
+    textoBotao: a => BOTOES[botao(a)] || "—",
+    // se a tecla ou o botão já estiver noutra ação, as duas trocam
+    mudarTecla(a, codigo) {
+      const antigas = teclas(a);
+      for (const l of LISTA) if (l[2] && l[0] !== a && teclas(l[0]).includes(codigo)) { const resto = teclas(l[0]).filter(c => c !== codigo); Opcoes.v.teclas[l[0]] = resto.length ? resto : antigas.slice(0, 1); }
+      Opcoes.v.teclas[a] = [codigo]; Opcoes.guardar();
+    },
+    mudarBotao(a, n) {
+      const antigo = botao(a);
+      for (const l of LISTA) if (l[3] !== null && l[0] !== a && botao(l[0]) === n) Opcoes.v.comando[l[0]] = antigo;
+      Opcoes.v.comando[a] = n; Opcoes.guardar();
+    },
+    repor(tipo) { Opcoes.v[tipo] = {}; Opcoes.guardar(); }
+  };
 })();
 
 // ---------- MÓDULO: Som (tudo gerado por código) ----------
@@ -2038,7 +2085,7 @@ const Partida = (() => {
     // lugar vazio: apanha ao passar; ocupado: troca com o botão Usar
     const apanha = falta ? d < 1.1 && P.relogio - perto.t > 1 : perto.tipo === "arma" && premiu && !podePlantar(eu) && !podeDesarmar(eu);
     if (!apanha) {
-      if (!falta && perto.tipo === "arma" && !perto.avisado) { perto.avisado = true; UI.faixa(nomeItem(perto), "Carrega em Usar (E) para trocar", 1.5); }
+      if (!falta && perto.tipo === "arma" && !perto.avisado) { perto.avisado = true; UI.faixa(nomeItem(perto), "Carrega em Usar para trocar", 1.5); }
       return;
     }
     tirarItem(perto);
@@ -2748,18 +2795,38 @@ const UI = (() => {
   // ----- menu de configurações -----
   const deslizador = (rotulo, chave, min, max, un) => `<label class="campo"><span>${rotulo}: <b id="val_${chave}">${Opcoes.v[chave]}${un}</b></span><input type="range" min="${min}" max="${max}" value="${Opcoes.v[chave]}" data-op="${chave}" data-un="${un}"></label>`;
   const interruptor = (rotulo, chave) => `<label class="campo">${rotulo}<button data-bt="${chave}">${Opcoes.v[chave] ? "Ligado" : "Desligado"}</button></label>`;
-  const tecla = (k, d) => `<tr><td><kbd>${k}</kbd></td><td>${d}</td></tr>`;
+  let subAba = "Teclado (PC)", aCapturar = null, tempoCaptura = 0;
+  const SUB = ["Comando", "Teclado (PC)", "Touch"];
+  const linhas = (tipo, campo, texto) => "<table class='ligacoes'>" + Ligacoes.lista.filter(l => l[campo] !== null).map(l =>
+    `<tr><td>${l[1]}</td><td><button data-lig="${tipo}:${l[0]}" class="${aCapturar === tipo + ":" + l[0] ? "ativa" : ""}">${aCapturar === tipo + ":" + l[0] ? (tipo === "teclas" ? "Carrega numa tecla…" : "Carrega num botão…") : texto(l[0])}</button></td></tr>`).join("") + "</table>";
+  const fixas = pares => "<table class='ligacoes'>" + pares.map(([a, b]) => `<tr><td>${a}</td><td><kbd>${b}</kbd></td></tr>`).join("") + "</table>";
+  const reporLig = tipo => `<div class='botoes'><button data-repor="${tipo}">Repor os de origem</button></div>`;
+  const CONTROLOS = {
+    "Comando": () => `<p class='sub'>${Comando.ligado ? "Comando ligado." : "Nenhum comando detetado. Liga-o e carrega num botão."} Toca num botão da lista e depois carrega no botão novo.</p>` +
+      deslizador("Sensibilidade do analógico", "sensCmd", 20, 300, "%") + linhas("comando", 3, Ligacoes.textoBotao) +
+      fixas([["Andar", "Analógico esquerdo"], ["Olhar", "Analógico direito"], ["Menus: confirmar / voltar", "A / B"]]) + reporLig("comando"),
+    "Teclado (PC)": () => "<p class='sub'>Clica numa tecla da lista e depois carrega na tecla nova. Esc cancela.</p>" +
+      deslizador("Sensibilidade do rato", "sens", 20, 300, "%") + linhas("teclas", 2, Ligacoes.textoTecla) +
+      fixas([["Olhar", "Rato"], ["Disparar / mirar", "Botão esquerdo / direito"], ["Mudar de arma", "Roda"], ["Começar a ronda", "Enter"], ["Pausa", "Esc"]]) + reporLig("teclas"),
+    "Touch": () => "<p class='sub'>Para jogar no telemóvel ou tablet. Escolhe onde ficam os botões, o tamanho e a transparência.</p>" +
+      deslizador("Sensibilidade ao arrastar", "sens", 20, 300, "%") + deslizador("Opacidade dos botões", "opBotoes", 20, 100, "%") + deslizador("Tamanho geral", "tamBotoes", 60, 160, "%") +
+      "<div class='botoes'><button class='principal' data-ed='1'>Editar posição e tamanho</button><button data-ed='repor'>Repor tudo</button></div>"
+  };
+  function pararCaptura() { aCapturar = null; clearTimeout(tempoCaptura); desenharAba(); }
+  function capturar(qual) {
+    if (aCapturar === qual || (qual.startsWith("comando") && !Comando.ligado)) return pararCaptura();
+    aCapturar = qual; clearTimeout(tempoCaptura); tempoCaptura = setTimeout(pararCaptura, 6000); desenharAba();
+  }
+  addEventListener("keydown", e => {
+    if (!aCapturar) return;
+    e.preventDefault(); e.stopImmediatePropagation();
+    const [tipo, acao] = aCapturar.split(":");
+    if (e.code !== "Escape" && e.code !== "Enter" && tipo === "teclas" && e.code) Ligacoes.mudarTecla(acao, e.code);
+    pararCaptura();
+  }, true);
   const ABAS = {
     "Sons": () => interruptor("Som", "som") + deslizador("Música", "musica", 0, 100, "%") + deslizador("Efeitos", "efeitos", 0, 100, "%"),
-    "Controlos": () => deslizador("Sensibilidade do rato", "sens", 20, 300, "%") + "<table>" +
-      tecla("W A S D", "Mover") + tecla("Rato", "Olhar") + tecla("Botão esquerdo", "Disparar") + tecla("Botão direito", "Mirar (ADS) · luneta na sniper · golpe forte na faca") +
-      tecla("1 2 3 4 / roda", "Principal, pistola, faca, granadas (4 outra vez muda de granada)") + tecla("Q", "Arma anterior") +
-      tecla("Espaço", "Saltar (sobe caixotes baixos)") + tecla("Shift", "Andar devagar, sem ruído de passos") + tecla("Ctrl ou C", "Agachar (C evita fechar o separador com Ctrl+W)") +
-      tecla("R", "Recarregar") + tecla("E (manter)", "Plantar (3,2 s) ou desarmar a C4 (10 s, 5 s com kit)") + tecla("G", "Largar a C4") + tecla("B", "Loja (na fase de compra; no treino a qualquer momento)") + tecla("Enter", "Começar a ronda sem esperar") + tecla("Tab", "Pontuação") + tecla("Esc", "Pausa") +
-      "</table><p class='sub' style='margin-top:10px'>No telemóvel os botões aparecem no ecrã (ver o separador Botões de toque). Comando de jogo não é suportado.</p>",
-    "Botões de toque": () => "<p class='sub'>Para jogar no telemóvel ou tablet. Escolhe onde ficam os botões, o tamanho e a transparência.</p>" +
-      deslizador("Opacidade dos botões", "opBotoes", 20, 100, "%") + deslizador("Tamanho geral", "tamBotoes", 60, 160, "%") +
-      "<div class='botoes'><button class='principal' data-ed='1'>Editar posição e tamanho</button><button data-ed='repor'>Repor tudo</button></div>",
+    "Controlos": () => "<div class='abas sub-abas'>" + SUB.map(n => `<button data-sub="${n}" class="${n === subAba ? "ativa" : ""}">${n}</button>`).join("") + "</div>" + CONTROLOS[subAba](),
     "Gráficos": () => deslizador("Campo de visão", "fov", 65, 105, "°") + deslizador("Resolução", "resolucao", 50, 100, "%") + interruptor("Sombras", "sombras") +
       interruptor("Partículas e rasto de bala", "particulas") + interruptor("Tremor de ecrã", "tremor") + interruptor("Números de dano", "numeros") + interruptor("Contador de FPS", "fps"),
     "Agradecimentos": () => "<table><tr><th>Recurso</th><th>Autor</th></tr><tr><td>Three.js (biblioteca 3D, licença MIT)</td><td>Autores do Three.js</td></tr><tr><td>Ultimate Gun Pack (armas e faca), CC0</td><td>Quaternius</td></tr><tr><td>Robô androide (modelo e textura)</td><td>Autor não indicado</td></tr><tr><td>Cenário, texturas do mapa, sons e música</td><td>Gerados por código neste jogo</td></tr></table>"
@@ -2768,7 +2835,7 @@ const UI = (() => {
     $("abas").innerHTML = Object.keys(ABAS).map(n => `<button data-aba="${n}" class="${n === aba ? "ativa" : ""}">${n}</button>`).join("");
     $("conteudoAba").innerHTML = ABAS[aba]();
   }
-  $("abas").addEventListener("click", e => { if (e.target.dataset.aba) { aba = e.target.dataset.aba; desenharAba(); } });
+  $("abas").addEventListener("click", e => { if (e.target.dataset.aba) { aba = e.target.dataset.aba; pararCaptura(); } });
   $("conteudoAba").addEventListener("input", e => {
     const k = e.target.dataset.op; if (!k) return;
     Opcoes.v[k] = +e.target.value; $("val_" + k).textContent = e.target.value + e.target.dataset.un;
@@ -2776,19 +2843,25 @@ const UI = (() => {
   });
   $("conteudoAba").addEventListener("change", e => { if (e.target.dataset.op) { Opcoes.guardar(); if (e.target.dataset.op === "efeitos") Som.tiro(); } });
   $("conteudoAba").addEventListener("click", e => {
+    const d = e.target.dataset;
+    if (d.sub) { subAba = d.sub; pararCaptura(); return; }
+    if (d.lig) { e.target.blur(); capturar(d.lig); return; }
+    if (d.repor) { Ligacoes.repor(d.repor); pararCaptura(); return; }
     if (e.target.dataset.ed === "1") { Toque.editar(); return; }
     if (e.target.dataset.ed === "repor") { Toque.repor(); desenharAba(); return; }
     const k = e.target.dataset.bt; if (!k) return;
     e.preventDefault(); Opcoes.v[k] = !Opcoes.v[k]; Opcoes.guardar(); Jogo.aplicarOpcoes(); desenharAba();
   });
-  const abrirConfig = origem => { Som.iniciar(); voltarPara = origem; aba = "Sons"; desenharAba(); ecra("config"); };
+  const abrirConfig = origem => { Som.iniciar(); voltarPara = origem; aba = "Sons"; aCapturar = null; subAba = Comando.ligado ? "Comando" : document.body.classList.contains("toque") ? "Touch" : "Teclado (PC)"; desenharAba(); ecra("config"); };
   $("btConfMenu").onclick = () => abrirConfig("menu");
   $("btConfPausa").onclick = () => abrirConfig("pausa");
-  $("btVoltar").onclick = () => ecra(voltarPara);
+  $("btVoltar").onclick = () => { pararCaptura(); ecra(voltarPara); };
   return { ecra, acerto, atualizar, placar, faixa, levarDano, abate, tabela,
     limparPartida() { faixaT = vermelho = 0; origemDano = null; for (const id of ["faixa", "barra", "c4hud", "marcadorEq"]) $(id).classList.add("oculto"); $("vermelho").style.opacity = $("direcao").style.opacity = 0; $("tempo").style.color = $("vida").style.color = ""; for (const id of ["cxMunicao", "mira", "ponto", "slots"]) $(id).style.visibility = ""; cego = 0; },
     cegar(t) { cego = Math.max(cego, t); },
     refrescar() { desenharAba(); },
+    get aCapturarBotao() { return !!aCapturar && aCapturar.startsWith("comando"); },
+    botaoCapturado(n) { Ligacoes.mudarBotao(aCapturar.split(":")[1], n); pararCaptura(); },
     reiniciar() { abates = cabecas = 0; $("abates").innerHTML = ""; numeros.splice(0).forEach(n => n.d.remove()); } };
 })();
 
@@ -2846,25 +2919,36 @@ const Jogo = (() => {
   $("btSair").onclick = paraMenu;
 
   addEventListener("keydown", e => {
+    const acao = Ligacoes.acao(e.code);
     if (J.estado === "loja") {
-      if (e.code === "KeyB" || e.code === "Escape") { e.preventDefault(); Loja.fechar(); }
+      if (acao === "loja" || e.code === "Escape") { e.preventDefault(); Loja.fechar(); }
       if (e.code === "Enter") { e.preventDefault(); $("lojaJa").click(); }
       return;
     }
     if (J.estado !== "jogo") return;
     e.preventDefault();
-    J.teclas[e.code] = true;
-    if (e.code === "KeyR") Armas.recarregar();
-    if (e.code === "KeyB" && !e.repeat) Loja.abrir();
     if (e.code === "Enter") Partida.comecarJa();
-    const slot = { Digit1: "primaria", Digit2: "pistola", Digit3: "faca", Digit4: "granada" }[e.code];
-    if ((!Partida.ativa || Partida.eu.vivo) && !e.repeat) { if (slot) Armas.escolher(slot); if (e.code === "KeyQ") Armas.ultima(); }
-    if (e.code === "KeyG") Partida.largarC4();
-    if (e.code === "KeyF" && !e.repeat) Partida.largarArma();
-    if (e.code === "Tab") UI.placar(true);
-    if (e.code === "Escape" || e.code === "KeyP") J.pausar();
+    if (e.code === "Escape") return J.pausar();
+    if (!acao) return;
+    if (Ligacoes.interno(acao)) J.teclas[Ligacoes.interno(acao)] = true;
+    const vivo = !Partida.ativa || Partida.eu.vivo;
+    if (acao === "recarregar") Armas.recarregar();
+    if (acao === "loja" && !e.repeat) Loja.abrir();
+    if (vivo && !e.repeat) {
+      if (["principal", "pistola", "faca", "granada"].includes(acao)) Armas.escolher(acao === "principal" ? "primaria" : acao);
+      if (acao === "anterior") Armas.ultima();
+      if (acao === "trocar") Armas.rodar(1);
+      if (acao === "largar") Partida.largarArma();
+    }
+    if (acao === "c4") Partida.largarC4();
+    if (acao === "placar") UI.placar(true);
+    if (acao === "pausa") J.pausar();
   });
-  addEventListener("keyup", e => { J.teclas[e.code] = false; if (e.code === "Tab") UI.placar(false); });
+  addEventListener("keyup", e => {
+    const acao = Ligacoes.acao(e.code); if (!acao) return;
+    if (Ligacoes.interno(acao)) J.teclas[Ligacoes.interno(acao)] = false;
+    if (acao === "placar") UI.placar(false);
+  });
   addEventListener("mousedown", e => {
     if (J.estado !== "jogo" || e.target.tagName === "BUTTON") return;
     if (!document.pointerLockElement) capturarRato();
@@ -3100,6 +3184,7 @@ const Comando = (() => {
   // botões no esquema normalizado do navegador (Xbox / PlayStation)
   const A = 0, B = 1, X = 2, Y = 3, LB = 4, RB = 5, LT = 6, RT = 7, SELECT = 8, START = 9, CIMA = 12, BAIXO = 13, ESQ = 14, DIR = 15;
   const antes = [], posto = {};
+  let ultimo = 0, ultimoEcra = null;
   let agachado = false, antesT = 0, foco = null, eixoNav = 0;
   const atual = () => window.__pad || [...(navigator.getGamepads ? navigator.getGamepads() : [])].find(p => p && p.connected) || null;
   // só escreve quando muda, para não anular o teclado nem o rato
@@ -3115,15 +3200,17 @@ const Comando = (() => {
   function menus(premiu, vertical, horizontal) {
     const raiz = ecraAtual(); if (!raiz) return destacar(null);
     const lista = opcoes(raiz); if (!lista.length) return;
+    if (raiz !== ultimoEcra) { ultimoEcra = raiz; ultimo = 0; }
     let i = lista.indexOf(foco);
-    if (i < 0) { destacar(lista[0]); i = 0; }
+    if (i < 0) { i = Math.min(ultimo, lista.length - 1); destacar(lista[i]); }
+    ultimo = i;
     const el = lista[i];
     if (horizontal && el.tagName === "SELECT") { el.selectedIndex = (el.selectedIndex + horizontal + el.options.length) % el.options.length; el.dispatchEvent(new Event("change", { bubbles: true })); }
     else if (horizontal && el.type === "range") { el.stepUp(horizontal * 5); el.dispatchEvent(new Event("input", { bubbles: true })); }
     else if (vertical || horizontal) destacar(lista[(i + (vertical || horizontal) + lista.length) % lista.length]);
     if (premiu(A) && el.tagName !== "SELECT") el.click();
     if (Jogo.estado === "loja") { if (premiu(B)) Loja.fechar(); if (premiu(START)) $("lojaJa").click(); }
-    else if (Jogo.estado === "pausa" && (premiu(START) || premiu(B))) $("btContinuar").click();
+    else if (raiz.id === "pausa" && (premiu(START) || premiu(B))) $("btContinuar").click();
     else if (premiu(B)) { const v = raiz.querySelector("#btVoltar, #rdVoltar"); if (v) v.click(); }
   }
   function laco(t) {
@@ -3142,31 +3229,35 @@ const Comando = (() => {
     const lx = p.axes[0] || 0, ly = p.axes[1] || 0, rx = morto(p.axes[2] || 0), ry = morto(p.axes[3] || 0);
     if (Jogo.estado === "jogo") {
       destacar(null);
+      const bot = a => Ligacoes.botao(a), ativo = a => carregado(bot(a)), novo = a => premiu(bot(a));
       tecla("KeyW", ly < -0.35); tecla("KeyS", ly > 0.35); tecla("KeyA", lx < -0.35); tecla("KeyD", lx > 0.35);
-      tecla("Space", carregado(A)); tecla("KeyE", carregado(RB));
-      if (premiu(B)) agachado = !agachado;
+      tecla("Space", ativo("saltar")); tecla("KeyE", ativo("usar")); tecla("ShiftLeft", ativo("andar"));
+      if (novo("agachar")) agachado = !agachado;
       tecla("ControlLeft", agachado);
-      manter("fogo", carregado(RT), v => { Jogo.gatilho = v; });
-      manter("mira", carregado(LT), v => { Jogo.mira = v; });
+      manter("fogo", ativo("fogo"), v => { Jogo.gatilho = v; });
+      manter("mira", ativo("mira"), v => { Jogo.mira = v; });
       // analógico direito: olhar (mais fino perto do centro e com a mira)
-      const k = 3.2 * Opcoes.v.sens / 100 * (1 - Armas.mira * (1 - (Armas.def().zoom || 55) / Opcoes.v.fov)) * dt;
+      const k = 3.2 * Opcoes.v.sensCmd / 100 * (1 - Armas.mira * (1 - (Armas.def().zoom || 55) / Opcoes.v.fov)) * dt;
       Jogador.yaw -= rx * Math.abs(rx) * k; Jogador.pitch = limitar(Jogador.pitch - ry * Math.abs(ry) * k * 0.75, -1.55, 1.55);
       const vivo = !Partida.ativa || Partida.eu.vivo;
       if (vivo) {
-        if (premiu(X)) Armas.recarregar();
-        if (premiu(Y)) Armas.rodar(1);
-        if (premiu(LB)) Armas.escolher("granada");
-        if (premiu(BAIXO)) Partida.largarArma();
-        if (premiu(ESQ)) Partida.largarC4();
-        if (premiu(CIMA)) Loja.abrir();
-      } else if (premiu(RT) || premiu(A)) Partida.espectado++;
-      manter("placar", carregado(SELECT), v => { posto.placar = false; UI.placar(v); posto.placar = v; });
-      if (premiu(START)) { largarPostos(); Jogo.pausar(); }
+        if (novo("recarregar")) Armas.recarregar();
+        if (novo("trocar")) Armas.rodar(1);
+        if (novo("anterior")) Armas.ultima();
+        if (novo("principal")) Armas.escolher("primaria");
+        for (const a of ["pistola", "faca", "granada"]) if (novo(a)) Armas.escolher(a);
+        if (novo("largar")) Partida.largarArma();
+        if (novo("c4")) Partida.largarC4();
+        if (novo("loja")) Loja.abrir();
+      } else if (novo("fogo") || novo("saltar")) Partida.espectado++;
+      manter("placar", ativo("placar"), v => { posto.placar = false; UI.placar(v); posto.placar = v; });
+      if (novo("pausa")) { largarPostos(); Jogo.pausar(); }
     } else {
       largarPostos(); agachado = false;
       const v = carregado(CIMA) || ly < -0.6 ? -1 : carregado(BAIXO) || ly > 0.6 ? 1 : 0, h = carregado(ESQ) || lx < -0.6 ? -1 : carregado(DIR) || lx > 0.6 ? 1 : 0;
       const dir = v * 2 + h, novo = dir !== eixoNav; eixoNav = dir;
-      menus(premiu, novo ? v : 0, novo && !v ? h : 0);
+      if (UI.aCapturarBotao) { const n = agora.findIndex((x, i) => i < 16 && x && !antes[i]); if (n >= 0) UI.botaoCapturado(n); }
+      else menus(premiu, novo ? v : 0, novo && !v ? h : 0);
     }
     antes.length = 0; antes.push(...agora);
   }
