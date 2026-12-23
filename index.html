@@ -4,6 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>Linha de Fogo</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icone-192.png">
+<link rel="apple-touch-icon" href="icone-192.png">
+<meta name="theme-color" content="#0b0e12">
 <style>
 * { box-sizing: border-box; margin: 0; padding: 0; }
 html, body { height: 100%; overflow: hidden; background: #0b0e12; color: #e8edf2; font-family: "Segoe UI", system-ui, sans-serif; user-select: none; }
@@ -151,6 +155,7 @@ table.ligacoes { margin-top: 8px; }
 table.ligacoes td { vertical-align: middle; }
 table.ligacoes td:last-child { text-align: right; width: 45%; }
 table.ligacoes button { width: 100%; max-width: 190px; }
+.btApk { display: block; width: 100%; text-align: center; padding: 12px; background: #ff8a1f; color: #14100a; font-weight: 700; text-decoration: none; border-radius: 4px; }
 body.comando .foco { outline: 3px solid #ffd23c; outline-offset: 2px; }
 #toque { position: fixed; inset: 0; z-index: 12; touch-action: none; }
 .tb { position: absolute; border-radius: 50%; background: rgba(20,28,38,.5); border: 2px solid rgba(255,255,255,.35); color: #fff; font: 700 10px sans-serif; letter-spacing: .5px; display: flex; align-items: center; justify-content: center; text-transform: uppercase; text-align: center; user-select: none; -webkit-user-select: none; }
@@ -276,8 +281,39 @@ button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px s
   <button class="mi" id="btTreino">Treino de tiro</button>
   <hr class="mpSep">
   <button class="mi" id="btConfMenu">Configurações</button>
+  <button class="mi oculto" id="btInstalar">Instalar app</button>
   <div class="logo"><svg width="64" height="44" viewBox="0 0 64 44" fill="#fff"><path d="M32 4 L38 14 L52 8 L46 18 L62 18 L40 30 L32 42 L24 30 L2 18 L18 18 L12 8 L26 14Z" opacity=".95"/></svg><div><b>Linha de Fogo</b><small>FPS TÁTICO</small></div></div>
 </div>
+<div id="instalar" class="ecra oculto" style="z-index:40"><div class="painel">
+  <h2>Instalar Linha de Fogo</h2>
+  <div id="instAndroid"><p class="sub">Descarrega a app, abre o ficheiro e, se o Android pedir, permite instalar desta origem.</p>
+    <div class="botoes"><a class="btApk" href="LinhaDeFogo.apk" download>Descarregar APK (Android)</a></div></div>
+  <p class="sub" id="instAjuda"></p>
+  <div class="botoes"><button class="principal" id="instNav">Instalar pelo navegador</button><button id="instFechar">Voltar</button></div>
+</div></div>
+<script>
+// ---------- instalar: APK no Android; app do navegador no PC e no iPhone ----------
+(() => {
+  const $ = id => document.getElementById(id);
+  const naApp = /; wv\)/.test(navigator.userAgent) || matchMedia("(display-mode: standalone), (display-mode: fullscreen) and (pointer: coarse)").matches || navigator.standalone;
+  if (!location.protocol.startsWith("http") || naApp) return;
+  let pedido = null;
+  const android = /Android/i.test(navigator.userAgent), ios = /iPhone|iPad|iPod/i.test(navigator.userAgent);
+  if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
+  const mostrar = () => {
+    $("instAndroid").classList.toggle("oculto", !android);
+    $("instNav").classList.toggle("oculto", !pedido);
+    $("instAjuda").textContent = pedido ? "" : ios ? "No iPhone ou iPad: abre no Safari, toca em Partilhar e depois em «Adicionar ao ecrã principal»." :
+      android ? "" : "No computador: usa o ícone de instalar na barra de endereço do Chrome ou Edge.";
+  };
+  addEventListener("beforeinstallprompt", e => { e.preventDefault(); pedido = e; mostrar(); });
+  addEventListener("appinstalled", () => { pedido = null; $("instalar").classList.add("oculto"); });
+  $("btInstalar").classList.remove("oculto");
+  $("btInstalar").onclick = () => { mostrar(); $("instalar").classList.remove("oculto"); };
+  $("instFechar").onclick = () => $("instalar").classList.add("oculto");
+  $("instNav").onclick = async () => { if (!pedido) return; pedido.prompt(); await pedido.userChoice; pedido = null; mostrar(); };
+})();
+</script>
 <div id="rapido" class="oculto">
   <h2>Partida rápida</h2>
   <p class="sub" style="margin-bottom:6px">Tu e os bots, 5 contra 5</p>
@@ -3194,8 +3230,8 @@ const Comando = (() => {
     for (const k of Object.keys(posto)) { if (!posto[k]) continue; posto[k] = false; if (k === "fogo") Jogo.gatilho = false; else if (k === "mira") Jogo.mira = false; else Jogo.teclas[k] = false; }
   }
   // ---- menus e loja: mover o destaque e carregar ----
-  const ecraAtual = () => ["loja", "config", "pausa", "fim", "sala", "menu"].map($).find(e => e && !e.classList.contains("oculto"));
-  const opcoes = raiz => [...raiz.querySelectorAll("button, select, input")].filter(e => !e.disabled && e.type !== "hidden" && e.offsetParent);
+  const ecraAtual = () => ["instalar", "loja", "config", "pausa", "fim", "sala", "menu"].map($).find(e => e && !e.classList.contains("oculto"));
+  const opcoes = raiz => [...raiz.querySelectorAll("button, select, input, a[href]")].filter(e => !e.disabled && e.type !== "hidden" && e.offsetParent);
   function destacar(el) { if (foco) foco.classList.remove("foco"); foco = el; if (el) { el.classList.add("foco"); el.scrollIntoView({ block: "nearest" }); } }
   function menus(premiu, vertical, horizontal) {
     const raiz = ecraAtual(); if (!raiz) return destacar(null);
@@ -3211,7 +3247,7 @@ const Comando = (() => {
     if (premiu(A) && el.tagName !== "SELECT") el.click();
     if (Jogo.estado === "loja") { if (premiu(B)) Loja.fechar(); if (premiu(START)) $("lojaJa").click(); }
     else if (raiz.id === "pausa" && (premiu(START) || premiu(B))) $("btContinuar").click();
-    else if (premiu(B)) { const v = raiz.querySelector("#btVoltar, #rdVoltar"); if (v) v.click(); }
+    else if (premiu(B)) { const v = raiz.querySelector("#btVoltar, #rdVoltar, #instFechar"); if (v) v.click(); }
   }
   function laco(t) {
     requestAnimationFrame(laco);
