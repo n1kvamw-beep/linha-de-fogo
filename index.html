@@ -379,7 +379,7 @@ const Som = (() => {
     cidade: [[73.4, 110, 185], [65.4, 98, 155.6], [58.3, 87.3, 138.6], [65.4, 98, 164.8]],
     base: [[41.2, 61.7, 98], [38.9, 58.3, 92.5], [36.7, 55, 87.3], [41.2, 65.4, 98]]
   };
-  let ctx, gEfeitos, gMusica, ruido, saida = null, acordes = ACORDES.armazem, amb = null, mapaId = "armazem";
+  let ctx, gEfeitos, gMusica, ruido, saida = null, acordes = ACORDES.armazem, mapaId = "armazem";
   function iniciar() {
     if (ctx) { if (ctx.state === "suspended") ctx.resume(); return; }
     const AC = window.AudioContext || window.webkitAudioContext;
@@ -402,20 +402,9 @@ const Som = (() => {
     let n = 0;
     const mudar = () => { const a = acordes[n++ % 4]; vozes.forEach((o, i) => o.frequency.setTargetAtTime(a[i], ctx.currentTime, 0.8)); };
     mudar(); setInterval(mudar, 6000);
-    ambiente();
   }
   // som de fundo de cada mapa: zumbido no armazém, vento na cidade e na base
-  function ambiente() {
-    if (!ctx) return;
-    if (amb) { try { amb.stop(); } catch (e) {} amb = null; }
-    const c = { medina: [600, "bandpass", 0.08, 0.14], deserto: [600, "bandpass", 0.08, 0.14], armazem: [200, "lowpass", 0.05, 0.1], cidade: [650, "bandpass", 0.09, 0.15], base: [380, "bandpass", 0.08, 0.2] }[mapaId] || [200, "lowpass", 0.05, 0.1];
-    const s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain(), l = ctx.createOscillator(), lg = ctx.createGain();
-    s.buffer = ruido; s.loop = true; f.type = c[1]; f.frequency.value = c[0]; g.gain.value = c[2];
-    l.frequency.value = c[3]; lg.gain.value = c[2] * 0.7; l.connect(lg); lg.connect(g.gain); l.start();
-    s.connect(f); f.connect(g); g.connect(gEfeitos); s.start();
-    amb = { stop() { s.stop(); l.stop(); } };
-  }
-  function mapa(id) { mapaId = id; acordes = ACORDES[id] || ACORDES.armazem; ambiente(); }
+  function mapa(id) { mapaId = id; acordes = ACORDES[id] || ACORDES.armazem; }
   function volumes() {
     if (!ctx) return;
     gEfeitos.gain.value = Opcoes.v.som ? Opcoes.v.efeitos / 100 : 0;
