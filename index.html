@@ -218,6 +218,70 @@ button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px s
 .tb.on { background: radial-gradient(circle at 35% 30%, rgba(255,177,102,.95), rgba(255,122,20,.85) 75%); border-color: #ffe0c2; color: #1a0c01; text-shadow: none; transform: scale(.94); box-shadow: inset 0 2px 3px rgba(255,255,255,.4), 0 0 18px rgba(255,138,42,.65); }
 #joyBase { background: radial-gradient(circle, rgba(20,28,38,.25) 55%, rgba(255,255,255,.1) 100%); box-shadow: inset 0 0 14px rgba(0,0,0,.4); }
 #joyPino { background: radial-gradient(circle at 35% 30%, rgba(255,255,255,.75), rgba(190,205,220,.5)); box-shadow: 0 2px 8px rgba(0,0,0,.5); }
+
+/* ===== ecrãs baixos (telemóvel deitado) ===== */
+@media (max-height: 500px) {
+  .ecra { padding: 6px max(6px, env(safe-area-inset-right)) 6px max(6px, env(safe-area-inset-left)); }
+  .painel { padding: 10px 14px; border-top-width: 3px; }
+  h2 { font-size: 16px; margin-bottom: 6px; }
+  .sub { font-size: 12px; margin-bottom: 8px; }
+  .botoes { margin-top: 8px; gap: 6px; }
+  button:where(:not(.mi, .voltar, .x)) { min-height: 34px; padding: 6px 12px; font-size: 13px; }
+  label.campo { margin: 6px 0; font-size: 13px; }
+  select { padding: 5px; font-size: 13px; }
+  .abas { margin-bottom: 6px; } .abas button.ativa, .abas button { min-height: 32px; font-size: 11px; }
+  td, th { padding: 4px; font-size: 13px; }
+
+  #menu .painel { padding-top: 5vh; }
+  #menu .mpTit { margin-bottom: 8px; font-size: 15px; }
+  #menu .mi { padding: 4px 0; font-size: 14px; }
+  #menu .mpSep { margin: 5px 0; }
+  #menu .logo { top: auto; right: auto; left: 7vw; bottom: 4vh; } #menu .logo svg { width: 40px; height: 28px; } #menu .logo b { font-size: 24px; } #menu .logo small { font-size: 9px; }
+
+  #rapido { top: 8px; bottom: 8px; right: max(10px, env(safe-area-inset-right)); left: auto; width: min(470px, 62vw); max-height: none; transform: none; animation: none; padding: 10px 14px; overflow-y: auto; display: grid; grid-template-columns: 1fr 1fr; gap: 6px 12px; align-content: center; }
+  #rapido h2, #rapido p, #rapido button { grid-column: 1 / -1; margin: 0; }
+  #rapido p { font-size: 11px !important; margin: 0 !important; }
+  #rapido label.campo { flex-direction: column; align-items: stretch; gap: 3px; margin: 0; }
+  #rapido select { width: 100%; }
+
+  #config .painel { width: min(680px, 100%); }
+  #config .painel > h2 { display: none; }
+  #config .painel > .botoes, #loja .painel > .botoes, #fim .painel > .botoes { position: sticky; bottom: -10px; z-index: 2; background: #151b23; padding: 6px 0; margin-top: 4px; flex-direction: row; }
+  #config .painel > .botoes button, #loja .painel > .botoes button, #fim .painel > .botoes button { flex: 1; }
+
+  #loja .painel { width: min(960px, 100%); height: 100%; }
+  #loja h2 { display: none; }
+  #loja .linha { margin-bottom: 6px; font-size: 13px; }
+  #lojaItens { grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 6px; }
+  #lojaItens h3 { font-size: 10px; letter-spacing: 1px; margin-bottom: 3px; }
+  #lojaItens button { margin-bottom: 4px; padding: 4px 8px; }
+  #lojaItens button b, #lojaItens button span { font-size: 12px; } #lojaItens button b, #lojaItens button span { display: inline-block; margin-right: 6px; }
+  #lojaItens button small { font-size: 9px; }
+
+  #placar { top: 4px; max-height: calc(100% - 8px); padding: 6px 12px; }
+  #placar h2 { font-size: 13px; margin-bottom: 2px; }
+  #placar td, #placar th, #fim td, #fim th { padding: 1px 4px; font-size: 11px; }
+  #fim h2 { margin-bottom: 2px; }
+
+  #radar { width: 112px; height: 112px; left: max(8px, env(safe-area-inset-left)); top: 8px; }
+  #fps { top: 126px; }
+  #cxTempo { top: 4px; font-size: 17px; padding: 3px 10px; } #cxTempo small { font-size: 9px; letter-spacing: 1px; }
+  #marcadorEq { top: 47px; font-size: 11px; gap: 10px; } #marcadorEq b { padding: 1px 8px; }
+  #abates { top: 8px; right: max(8px, env(safe-area-inset-right)); font-size: 11px; }
+  #faixa { top: 21%; padding: 5px 18px; } #faixa b { font-size: 17px; letter-spacing: 2px; } #faixa { font-size: 12px; }
+  #aviso { top: 33%; font-size: 12px; }
+  #cxVida, #cxMunicao { bottom: max(6px, env(safe-area-inset-bottom)); font-size: 19px; padding: 4px 10px; }
+  #cxVida { left: max(8px, env(safe-area-inset-left)); gap: 14px; } #cxMunicao { right: max(8px, env(safe-area-inset-right)); }
+  .caixa small { font-size: 9px; letter-spacing: 1px; }
+  #c4hud { bottom: 62px; }
+
+  #sala .quadro { padding: 6px 10px 10px; gap: 6px; }
+  #sala .topo { padding-bottom: 4px; } #sala .topo h1 { font-size: 15px; }
+  #sala .cartao { margin-top: 0; padding: 10px; }
+  #rdSala { grid-template-columns: 140px 1fr 150px; gap: 8px; }
+  #rdSala .esq, #rdSala .meio, #rdSala .dir { order: 0; }
+  #rdComecar, #rdEntrarJogo { font-size: 15px; padding: 10px 6px; }
+}
 </style>
 </head>
 <body>
@@ -1967,7 +2031,7 @@ const Partida = (() => {
       // com a troca de lados a economia recomeça
       P.atores.forEach(a => { a.dinheiro = REGRAS.inicio; a.vivo = false; }); P.derrotas = { nos: 0, eles: 0 };
       UI.faixa("Troca de lados", P.eu.lado === "T" ? "Agora atacas" : "Agora defendes", 4);
-    } else UI.faixa("Ronda " + P.ronda, "B abre a loja · Enter começa já", 4);
+    } else UI.faixa("Ronda " + P.ronda, Toque.ativo ? "Toca em Loja para comprar" : "B abre a loja · Enter começa já", 4);
     P.fase = "congelar"; P.t = REGRAS.congelar; P.plantada = P.caida = P.accao = null; c4.visible = bola.visible = false; luzC4.intensity = 0; limparItens();
     P.plano = escolher(["A", "B"]); P.executar = false;
     const cont = { T: 0, CT: 0 };
@@ -2562,7 +2626,7 @@ const Partida = (() => {
       case "ronda": {
         P.ronda = e.r;
         if (e.troca) { P.atores.forEach(a => a.lado = a.lado === "T" ? "CT" : "T"); P.bots.forEach(vestirBot); Armas.vestir(P.eu.lado === "T" ? "A" : "B"); UI.faixa("Troca de lados", P.eu.lado === "T" ? "Agora atacas" : "Agora defendes", 4); }
-        else UI.faixa("Ronda " + e.r, "B abre a loja", 4);
+        else UI.faixa("Ronda " + e.r, Toque.ativo ? "Toca em Loja para comprar" : "B abre a loja", 4);
         P.plano = e.plano; P.fase = "congelar"; P.plantada = P.caida = P.accao = null; c4Explodiu = false; c4.visible = bola.visible = false; luzC4.intensity = 0; explosaoT = 0;
         if (e.reset.includes(P.eu.id)) Armas.perderTudo();
         const s = e.sp[P.eu.id] || [0, 28];
@@ -2787,7 +2851,7 @@ const UI = (() => {
     const tem = eu.vivo && P.portador === eu;
     $("c4hud").classList.toggle("oculto", !(tem || (eu.vivo && eu.kit)));
     $("c4hud").textContent = tem ? "C4 · E planta · G larga" : "KIT DE DESARME";
-    let aviso = P.fase === "congelar" ? "B: loja · Enter: começar já" : $("aviso").textContent;
+    let aviso = P.fase === "congelar" ? (Toque.ativo ? "" : "B: loja · Enter: começar já") : $("aviso").textContent;
     if (!eu.vivo) { const a = P.espectar(); aviso = a ? "A observar " + a.nome + " (" + a.vida + " HP) · clica para mudar" : "Sem colegas vivos"; }
     else if (!k && P.podePlantar(eu)) aviso = "Mantém E para plantar";
     else if (!k && P.podeDesarmar(eu)) aviso = "Mantém E para desarmar" + (eu.kit ? " (5 s)" : " (10 s)");
@@ -3074,12 +3138,12 @@ const Jogo = (() => {
 const Toque = (() => {
   // posição (fração do ecrã), tamanho base em px, texto e se tem cantos quadrados
   const DEF = { fogo: [.929, .674, 80], pulo: [.934, .463, 56], mira: [.829, .674, 56], agachar: [.829, .5, 56], usar: [.737, .584, 60],
-    recarga: [.741, .784, 52], arma: [.661, .689, 52], loja: [.661, .526, 52], placar: [.398, .074, 40, 1], largar: [.339, .074, 40, 1], soltar: [.581, .689, 52], pausa: [.593, .074, 40, 1] };
+    recarga: [.741, .784, 52], arma: [.661, .689, 52], loja: [.661, .526, 52], placar: [.372, .074, 40, 1], largar: [.312, .074, 40, 1], soltar: [.581, .689, 52], pausa: [.628, .074, 40, 1] };
   const lay = id => { const o = Opcoes.v.botoes[id] || {}, d = DEF[id]; return { x: o.x !== undefined ? o.x : d[0], y: o.y !== undefined ? o.y : d[1], s: o.s !== undefined ? o.s : 1 }; };
   function aplicarLayout() {
     document.querySelectorAll(".tb").forEach(b => {
       const d = DEF[b.dataset.a]; if (!d) return;
-      const l = lay(b.dataset.a), px = Math.round(d[2] * l.s * Opcoes.v.tamBotoes / 100);
+      const l = lay(b.dataset.a), px = Math.round(d[2] * l.s * Opcoes.v.tamBotoes / 100 * Math.max(.72, Math.min(1, innerHeight / 420)));
       Object.assign(b.style, { left: l.x * 100 + "%", top: l.y * 100 + "%", width: px + "px", height: px + "px", fontSize: Math.max(8, Math.round(px * 0.19)) + "px", transform: "translate(-50%,-50%)", opacity: Opcoes.v.opBotoes / 100, borderRadius: d[3] ? "8px" : "50%" });
     });
   }
@@ -3304,6 +3368,8 @@ const Comando = (() => {
   requestAnimationFrame(laco);
   return C;
 })();
+
+if (Toque.ativo) { $("lojaFechar").textContent = "Fechar"; $("lojaJa").textContent = "Começar já"; }
 
 // ---------- MÓDULO: Rede (multijogador online: salas com código, Supabase Realtime) ----------
 // O anfitrião corre a partida inteira (bots, bomba, economia). Os amigos entram na mesma equipa
