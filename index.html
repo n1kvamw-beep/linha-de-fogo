@@ -7,6 +7,10 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icone-192.png">
 <link rel="apple-touch-icon" href="icone-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Linha de Fogo">
 <meta name="theme-color" content="#0b0e12">
 <style>
 * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -303,7 +307,7 @@ button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px s
   const mostrar = () => {
     $("instAndroid").classList.toggle("oculto", !android);
     $("instNav").classList.toggle("oculto", !pedido);
-    $("instAjuda").textContent = pedido ? "" : ios ? "No iPhone ou iPad: abre no Safari, toca em Partilhar e depois em «Adicionar ao ecrã principal»." :
+    $("instAjuda").textContent = pedido ? "" : ios ? "No iPhone ou iPad: abre este site no Safari, toca no botão Partilhar (quadrado com seta), escolhe «Adicionar ao ecrã principal» e toca em «Adicionar». Depois abre o jogo pelo ícone, com o telemóvel deitado." :
       android ? "" : "No computador: usa o ícone de instalar na barra de endereço do Chrome ou Edge.";
   };
   addEventListener("beforeinstallprompt", e => { e.preventDefault(); pedido = e; mostrar(); });
