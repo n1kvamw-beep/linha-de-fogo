@@ -3101,7 +3101,7 @@ const Comando = (() => {
   const A = 0, B = 1, X = 2, Y = 3, LB = 4, RB = 5, LT = 6, RT = 7, SELECT = 8, START = 9, CIMA = 12, BAIXO = 13, ESQ = 14, DIR = 15;
   const antes = [], posto = {};
   let agachado = false, antesT = 0, foco = null, eixoNav = 0;
-  const atual = () => [...(navigator.getGamepads ? navigator.getGamepads() : [])].find(p => p && p.connected) || null;
+  const atual = () => window.__pad || [...(navigator.getGamepads ? navigator.getGamepads() : [])].find(p => p && p.connected) || null;
   // só escreve quando muda, para não anular o teclado nem o rato
   function manter(nome, v, escrever) { if (!!posto[nome] === v) return; posto[nome] = v; escrever(v); }
   const tecla = (k, v) => manter(k, v, x => { Jogo.teclas[k] = x; });
