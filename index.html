@@ -2022,7 +2022,7 @@ const Granadas = (() => {
       };
       if (!Partida.ativa || Partida.eu.vivo) { const s = cegar(Jogador.pos, Jogador.olhos(), Jogador.yaw, Jogador.pitch); if (s > 0) UI.cegar(s); }
       // os bots usam o ângulo contrário ao do jogador (0 = virado para +z)
-      if (Partida.ativa) for (const b of Partida.bots) if (b.vivo) { const s = cegar(b.pos, b.pos.y + b.altura - 0.15, b.yaw + Math.PI, 0); if (s > 0) { b.cego = s; b.alvo = null; } }
+      if (Partida.ativa) for (const b of Partida.bots) if (b.vivo && b !== g.autor) { const s = cegar(b.pos, b.pos.y + b.altura - 0.15, b.yaw + Math.PI, 0); if (s > 0) { b.cego = s; b.alvo = null; } }
     } else {
       const grupo = new THREE.Group(); const solo = Mapa.altura(p.x, p.z); grupo.position.set(p.x, solo, p.z);
       for (let i = 0; i < 26; i++) {
@@ -2253,21 +2253,50 @@ const Partida = (() => {
     } else pesado();
     if (b.primaria) {
       if (b.lado === "CT" && !b.kit && b.dinheiro >= 400 && Math.random() < 0.6 && gastar(400)) b.kit = true;
-      if (P.nivel !== NIVEIS.facil && b.dinheiro >= 900 && b.granadas.length < 2) { const g = Math.random() < 0.45 ? "he" : Math.random() < 0.5 ? "flash" : "fumo"; if (!b.granadas.includes(g) && gastar(GRANADAS[g].preco)) b.granadas.push(g); }
+      const quantas = P.nivel === NIVEIS.facil ? (Math.random() < 0.3 ? 1 : 0) : 2;
+      for (let i = 0; i < 3 && b.granadas.length < quantas && b.dinheiro >= 700; i++) { const x = Math.random(), g = x < 0.45 ? "he" : x < 0.75 ? "flash" : "fumo"; if (!b.granadas.includes(g) && gastar(GRANADAS[g].preco)) b.granadas.push(g); }
     }
     b.arma = b.primaria || b.pistola; b.balas = ARMAS[b.arma].carregador; b.modelo.trocar(b.arma);
   }
   const pagar = (a, v) => { a.dinheiro = Math.min(REGRAS.maximo, a.dinheiro + v); };
-  // bots atiram granadas para onde sabem que há inimigos
+  // o arco chega perto do alvo sem bater numa parede?
+  function arcoLivre(o, v, alvo) {
+    const p = o.clone(), vy = { v: v.y };
+    for (let t = 0; t < 2; t += 0.04) {
+      vy.v -= 14 * 0.04; p.x += v.x * 0.04; p.y += vy.v * 0.04; p.z += v.z * 0.04;
+      if (Mapa.colisores.some(c => p.x > c.min.x - 0.1 && p.x < c.max.x + 0.1 && p.y > c.min.y && p.y < c.max.y + 0.1 && p.z > c.min.z - 0.1 && p.z < c.max.z + 0.1)) return Math.hypot(p.x - alvo.x, p.z - alvo.z) < 2.5;
+      if (vy.v < 0 && p.y <= Mapa.altura(p.x, p.z) + 0.4) break;
+    }
+    return Math.hypot(p.x - alvo.x, p.z - alvo.z) < 3.5;
+  }
+  // bots atiram granadas: explosiva e de luz para onde sabem que há inimigos, fumo para se taparem
   function granadaBot(b) {
-    const m = b.memoria; if (!b.granadas.length || !m || P.relogio - m.t > 3 || P.fase === "congelar") return;
-    const d = dist(b.pos, m); if (d < 9 || d > 20 || Math.random() > 0.25) return;
-    if (m.quem && vivos(b.lado).some(c => c !== b && dist(pos(c), m) < 7)) return;
+    const m = b.memoria; if (!b.granadas.length || !m || P.relogio - m.t > 4 || P.fase === "congelar" || P.relogio < b.granEsp || b.salto > 0 || (P.accao && P.accao.quem === b)) return;
+    const d = dist(b.pos, m); if (d < 8 || d > 24) return;
+    const colegaPerto = vivos(b.lado).some(c => c !== b && dist(pos(c), m) < 7);
+    const tapar = b.granadas.includes("fumo") && (b.vida < 45 || b === P.portador || d > 16);
+    const opcoes = tapar ? ["fumo"] : colegaPerto ? [] : b.granadas.filter(g => g !== "fumo");
+    if (!opcoes.length) return;
+    const tipo = opcoes[Math.floor(Math.random() * opcoes.length)];
+    // o fumo cai a meio caminho; as outras caem junto ao inimigo
+    const alvo = tipo === "fumo" ? { x: (b.pos.x + m.x) / 2, z: (b.pos.z + m.z) / 2 } : m;
+    const o = new THREE.Vector3(b.pos.x, b.pos.y + b.altura, b.pos.z), dh = dist(b.pos, alvo), chao = Mapa.altura(alvo.x, alvo.z);
+    let vel = null;
+    for (const T of [0.95 + dh * 0.02, 1.35 + dh * 0.02]) { // direto, ou mais alto por cima do muro
+      const v = new THREE.Vector3((alvo.x - o.x) / T, (chao + 0.3 - o.y) / T + 7 * T, (alvo.z - o.z) / T);
+      if (arcoLivre(o, v, alvo)) { vel = v; break; }
+    }
+    if (!vel) return;
+    b.granadas.splice(b.granadas.indexOf(tipo), 1);
     if (b.modelo.atirar) b.modelo.atirar();
-    const tipo = b.granadas.pop(), o = new THREE.Vector3(b.pos.x, b.altura, b.pos.z), T = 0.95 + d * 0.02;
-    b.yaw = angulo(b.pos, m);
-    Granadas.lancar(tipo, o, new THREE.Vector3((m.x - o.x) / T, (0.3 - o.y) / T + 7 * T, (m.z - o.z) / T), b);
-    b.pausa = 0.7;
+    b.yaw = angulo(b.pos, alvo);
+    Granadas.lancar(tipo, o, vel, b);
+    b.pausa = 0.7; b.granEsp = P.relogio + 6;
+  }
+  // salto com gravidade: b.salto é a altura acima do chão
+  function saltar(b) {
+    if (b.salto > 0 || P.relogio < b.saltoEsp || b.altura < 1.6) return;
+    b.vy = 4.6; b.salto = 0.001; b.saltoEsp = P.relogio + acaso(2, 4);
   }
 
   function novaRonda() {
@@ -2297,7 +2326,7 @@ const Partida = (() => {
       if (a.jogador) { Jogador.nascer(a.lado === "T" ? "A" : "B"); Jogador.pos.set(s.x, Mapa.altura(s.x, s.z), s.z); Armas.limparEstado(); Armas.reabastecer(); Armas.melhorArma(); continue; }
       a.pos.set(s.x, Mapa.altura(s.x, s.z), s.z); a.yaw = a.lado === "T" ? Math.PI : 0; a.altura = 1.8; a.g.visible = true; a.g.rotation.x = 0;
       Object.assign(a, { alvo: null, vendo: 0, memoria: null, caminho: [], destino: null, repensar: acaso(0, 0.2), olhar: acaso(0, 0.1), balas: 30, recarga: 0, rajada: 0, pausa: 0, espera: 0,
-        lateral: 0, lado2: 1, esconder: 0, abrigo: null, vigia: null, presoT: 0, ultimo: { x: s.x, z: s.z }, passos: 0, andou: 0, cego: 0, papel: postos[n], posto: null, atraso: 0, alvoTempo: 0, flashT: 0, mexe: false });
+        lateral: 0, lado2: 1, esconder: 0, abrigo: null, vigia: null, presoT: 0, ultimo: { x: s.x, z: s.z }, passos: 0, andou: 0, cego: 0, salto: 0, vy: 0, saltoEsp: 0, granEsp: 0, vidaAntes: 100, papel: postos[n], posto: null, atraso: 0, alvoTempo: 0, flashT: 0, mexe: false });
     }
     P.amigos.forEach(a => { a.alvoPos.copy(a.pos); a.alvoYaw = a.yaw; a.alvoAlt = 1.8; a.queda = 0; a.usar = false; a.vel = 0; a.flashT = 0; });
     P.ultimaRonda = { k: "ronda", r: P.ronda, troca: P.ronda === P.vitoria, plano: P.plano, sp: spawns, reset }; evt(P.ultimaRonda);
@@ -2607,12 +2636,14 @@ const Partida = (() => {
   }
   function pensar(b, dt) {
     if (!b.vivo) {
-      b.queda += dt; b.g.rotation.x = Math.max(-Math.PI / 2, -b.queda * 6); b.flash.visible = false; return;
+      b.queda += dt; b.g.rotation.x = Math.max(-Math.PI / 2, -b.queda * 6); b.flash.visible = false;
+      if (b.salto > 0) { b.salto = 0; b.pos.y = b.g.position.y = Mapa.altura(b.pos.x, b.pos.z); } // morto no ar cai
+      return;
     }
     b.flashT -= dt; b.flash.visible = b.flashT > 0;
     if (P.fase === "congelar") { atualizarModelo(b, 0, dt); return; }
     b.cego -= dt;
-    b.olhar -= dt; if (b.olhar <= 0) { b.olhar = 0.1; if (b.cego <= 0) { observar(b); if (!b.alvo && Math.random() < 0.06) granadaBot(b); } else b.alvo = null; }
+    b.olhar -= dt; if (b.olhar <= 0) { b.olhar = 0.1; if (b.cego <= 0) { observar(b); if (Math.random() < (b.alvo ? 0.04 : 0.12) * (P.nivel === NIVEIS.facil ? 0.4 : 1)) granadaBot(b); } else b.alvo = null; }
     if (b.alvo && !b.alvo.vivo) b.alvo = null;
     b.espera -= dt; b.pausa -= dt; b.esconder -= dt;
     const w = ARMAS[b.arma];
@@ -2640,7 +2671,7 @@ const Partida = (() => {
       b.vendo += dt; b.alvoTempo += dt;
       olhoYaw = angulo(b.pos, p);
       const dif = virar(b, olhoYaw, dt, P.nivel.rodar);
-      if (b.vendo > P.nivel.reacao + (w.luneta ? 0.25 : 0) && dif < 0.22 && (w.balins === 1 || d < 18) && b.balas > 0 && b.recarga <= 0 && b.espera <= 0 && b.pausa <= 0) {
+      if (b.vendo > P.nivel.reacao + (w.luneta ? 0.25 : 0) && dif < 0.22 && (w.balins === 1 || d < 18) && b.balas > 0 && b.recarga <= 0 && b.espera <= 0 && b.pausa <= 0 && b.salto <= 0) {
         if (b.rajada <= 0) { b.rajada = !w.auto ? 1 : d < 8 ? 9 : d < 22 ? 4 : 2; b.lado2 = Math.random() < 0.5 ? -1 : 1; }
         dispararBot(b, b.alvo);
         if (b.rajada <= 0) { b.pausa = w.auto ? acaso(0.18, 0.45) : acaso(0.05, 0.2); b.lateral = w.luneta ? 0 : acaso(0.1, w.auto ? 0.5 : 0.2); }
@@ -2696,8 +2727,16 @@ const Partida = (() => {
     for (const c of P.atores) if (c !== b && c.vivo) { const p = pos(c), d = dist(b.pos, p); if (d < 0.6 && d > 0.001) mover(b, (b.pos.x - p.x) / d * 1.5, (b.pos.z - p.z) / d * 1.5, dt); }
     b.altura += ((agachar || aAgir ? 1.3 : 1.8) - b.altura) * Math.min(1, dt * 10);
     b.mexe = andou > 0; b.vel = andou;
-    b.pos.y = Mapa.altura(b.pos.x, b.pos.z);
-    if (andou > 3) { b.passos += andou * dt; if (b.passos > 2.1) { b.passos = 0; emissor(b.pos, 18, () => Som.passo(), ["passo"]); ruido(b.pos, 13, b); } }
+    // saltos: em combate, ao levar um tiro, encalhado ou de vez em quando a correr
+    const agil = P.nivel === NIVEIS.facil ? 0 : P.nivel === NIVEIS.dificil ? 1 : 0.45;
+    if (agil && !aAgir && !agachar) {
+      const emCombate = b.alvo && dist(b.pos, pos(b.alvo)) < 14;
+      if ((b.vida < b.vidaAntes && Math.random() < 0.5 * agil) || (emCombate && Math.random() < 0.5 * agil * dt) || (andou > 4 && Math.random() < 0.08 * agil * dt) || b.encalhado > 0.2) saltar(b);
+    }
+    b.vidaAntes = b.vida;
+    if (b.salto > 0) { b.vy -= 14 * dt; b.salto = Math.max(0, b.salto + b.vy * dt); }
+    b.pos.y = Mapa.altura(b.pos.x, b.pos.z) + b.salto;
+    if (b.salto <= 0 && andou > 3) { b.passos += andou * dt; if (b.passos > 2.1) { b.passos = 0; emissor(b.pos, 18, () => Som.passo(), ["passo"]); ruido(b.pos, 13, b); } }
     atualizarModelo(b, andou, dt);
   }
   function atualizarModelo(b, andou, dt) {
