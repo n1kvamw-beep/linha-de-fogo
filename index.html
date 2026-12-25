@@ -2008,7 +2008,7 @@ const Armas = (() => {
     if (a.espera < 0) a.espera = 0;
     if (!gatilho) solto = true;
     if (a.espera <= 0 && a.troca <= 0) {
-      if (d.cat === "faca") { if (gatilho) facada(false); else if (querMira) facada(true); }
+      if (d.cat === "faca") { if (gatilho) facada(false); }
       else if (d.cat === "granada") { if (gatilho && solto) { solto = false; atirarGranada(); } }
       else if (gatilho && a.recarga <= 0 && (d.auto || solto)) { solto = false; disparar(); }
     }
