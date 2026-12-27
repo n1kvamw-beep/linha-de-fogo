@@ -17,13 +17,6 @@
 html, body { height: 100%; overflow: hidden; background: #0b0e12; color: #e8edf2; font-family: "Segoe UI", system-ui, sans-serif; user-select: none; }
 canvas#cena { display: block; width: 100vw; height: 100vh; }
 .oculto { display: none !important; }
-#loja { z-index: 18; }
-#loja .painel { width: min(960px, 100%); }
-#lojaItens { display: grid; grid-template-columns: repeat(auto-fit, minmax(165px, 1fr)); gap: 10px; }
-#lojaItens h3 { font-size: 11px; color: #8fa0b3; text-transform: uppercase; letter-spacing: 2px; margin-bottom: 6px; }
-#lojaItens button { display: block; width: 100%; text-align: left; text-transform: none; letter-spacing: 0; margin-bottom: 6px; padding: 8px 10px; }
-#lojaItens button b { display: block; font-size: 13px; } #lojaItens button span { color: #6dff9c; font-size: 13px; } #lojaItens button small { display: block; color: #8fa0b3; font-size: 10px; font-weight: 400; }
-#lojaItens button:disabled { opacity: .45; cursor: default; }
 .linha { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; font-weight: 700; }
 #slots { position: absolute; right: 16px; bottom: 138px; text-align: right; font-size: 12px; }
 #slots div { background: rgba(10,14,19,.6); padding: 3px 10px; margin-top: 3px; opacity: .65; } #slots div.sel { opacity: 1; border-right: 3px solid #ff8a2a; }
@@ -226,7 +219,6 @@ button.principal:where(:not(.mi, .voltar, .x)):not(:disabled):hover, .abas butto
 #rdComecar, #rdEntrarJogo { background: linear-gradient(180deg, #ffe066 0%, #ffc21a 100%); border-color: #fff0a8; color: #1a1400; border-radius: 6px; }
 button:disabled { opacity: .45; cursor: not-allowed; filter: grayscale(.5); box-shadow: none; }
 button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px solid #6dff9c; outline-offset: 2px; }
-#lojaItens button { border-radius: 6px; }
 .tb {
   background: radial-gradient(circle at 35% 30%, rgba(70,86,104,.62), rgba(14,20,28,.62) 70%);
   border: 2px solid rgba(255,255,255,.42); font-size: 11px; text-shadow: 0 1px 2px #000;
@@ -264,17 +256,9 @@ button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px s
 
   #config .painel { width: min(680px, 100%); }
   #config .painel > h2 { display: none; }
-  #config .painel > .botoes, #loja .painel > .botoes, #fim .painel > .botoes { position: sticky; bottom: -10px; z-index: 2; background: #151b23; padding: 6px 0; margin-top: 4px; flex-direction: row; }
+  #config .painel > .botoes, #fim .painel > .botoes { position: sticky; bottom: -10px; z-index: 2; background: #151b23; padding: 6px 0; margin-top: 4px; flex-direction: row; }
   #config .painel > .botoes button, #loja .painel > .botoes button, #fim .painel > .botoes button { flex: 1; }
 
-  #loja .painel { width: min(960px, 100%); height: 100%; }
-  #loja h2 { display: none; }
-  #loja .linha { margin-bottom: 6px; font-size: 13px; }
-  #lojaItens { grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 6px; }
-  #lojaItens h3 { font-size: 10px; letter-spacing: 1px; margin-bottom: 3px; }
-  #lojaItens button { margin-bottom: 4px; padding: 4px 8px; }
-  #lojaItens button b, #lojaItens button span { font-size: 12px; } #lojaItens button b, #lojaItens button span { display: inline-block; margin-right: 6px; }
-  #lojaItens button small { font-size: 9px; }
 
   #placar { top: 4px; max-height: calc(100% - 8px); padding: 6px 12px; }
   #placar h2 { font-size: 13px; margin-bottom: 2px; }
@@ -302,23 +286,6 @@ button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px s
   #rdComecar, #rdEntrarJogo { font-size: 15px; padding: 10px 6px; }
 }
 /* ---- loja e pausa ---- */
-.lojaCab { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 10px; border-bottom: 1px solid rgba(255,255,255,.12); padding-bottom: 8px; }
-#loja .lojaCab h2 { display: block; margin: 0; text-align: left; }
-#lojaPeso { color: #ffb26b; font-size: 12px; font-weight: 600; }
-#lojaTempo { font-weight: 700; font-size: 13px; }
-#lojaDinheiro { color: #6dff9c; font-size: 26px; font-weight: 800; }
-#loja #lojaItens { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; align-items: start; }
-#loja #lojaItens button.artigo { display: flex; flex-direction: column; gap: 3px; width: 100%; margin-bottom: 6px; padding: 8px 10px; border-left: 3px solid transparent; }
-#loja #lojaItens button.artigo .topo { display: flex; justify-content: space-between; align-items: baseline; gap: 6px; margin: 0; }
-#loja #lojaItens button.artigo .valor { color: #6dff9c; font-size: 12px; white-space: nowrap; }
-#loja #lojaItens button.artigo.meu { opacity: 1; filter: none; border-left-color: #6dff9c; background: rgba(109,255,156,.10); }
-#loja #lojaItens button.artigo.venda { border-left-color: #ffb26b; background: rgba(255,178,107,.12); }
-#loja #lojaItens button.artigo.venda .valor { color: #ffb26b; }
-#loja .est { display: flex; align-items: center; gap: 6px; font-size: 9px; margin: 0; color: #8fa0b3; }
-#loja .est em { width: 48px; font-style: normal; }
-#loja .est > i { flex: 1; height: 4px; background: rgba(255,255,255,.12); border-radius: 2px; overflow: hidden; }
-#loja .est > i > i { display: block; height: 100%; background: #c9d6e4; }
-#loja .dica { flex: 2; align-self: center; font-size: 11px; color: #8fa0b3; }
 #pausa .painel { width: min(560px, 100%); }
 #pausa #btContinuar { width: 100%; margin-bottom: 10px; }
 #pausa .grelha { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px; }
@@ -328,7 +295,52 @@ button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px s
 #pausa kbd { border: 1px solid rgba(255,255,255,.3); border-radius: 3px; padding: 0 5px; font: 600 11px monospace; color: #e8edf2; }
 #pausa .botoes { flex-direction: row; } #pausa .botoes button { flex: 1; }
 body.toque #pausa .teclas { display: none; }
-@media (max-height: 520px) { #pausa .grelha small, #pausa .teclas, #loja .est, #loja .dica { display: none; } #pausa h2 { display: none; } #loja .lojaCab h2 { display: none; } #lojaDinheiro { font-size: 18px; } }
+@media (max-height: 520px) { #pausa .grelha small, #pausa .teclas { display: none; } #pausa h2 { display: none; } }
+/* ---- loja (menu de compra ao estilo do CS2) ---- */
+#loja { z-index: 18; background: rgba(20,21,22,.86); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); gap: 14px; }
+#loja .painel { width: min(880px, 100%); flex: 0 1 880px; background: rgba(12,12,13,.72); border: 0; border-radius: 3px; padding: 0 12px 10px; }
+.lojaCab { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 10px; padding: 9px 2px; border-bottom: 1px solid rgba(255,255,255,.1); margin-bottom: 6px; font-size: 13px; }
+#lojaDinheiro { color: #e8cf6a; font-size: 20px; font-weight: 700; }
+#lojaTempo { color: #cfd2d4; text-align: center; } #lojaTempo b { color: #fff; margin-left: 8px; font-size: 15px; letter-spacing: 1px; } #lojaTempo b.pouco { color: #ff4d4d; }
+#lojaMinimo { text-align: right; color: #7d8184; font-size: 11px; }
+#lojaItens { display: grid; grid-template-columns: .8fr .8fr 1fr 1.1fr .8fr; gap: 8px; align-items: start; }
+#lojaItens .grupo h3 { display: flex; gap: 10px; font-size: 13px; font-weight: 600; color: #e4e6e8; margin: 2px 0 7px; padding: 0 3px; white-space: nowrap; overflow: hidden; }
+#lojaItens h3 i { font-style: normal; font-size: 10px; color: #7d8184; align-self: center; }
+#lojaItens .grupo.escolhida h3 { color: #e8cf6a; }
+#loja #lojaItens button.artigo { position: relative; display: block; width: 100%; height: 72px; margin: 0 0 6px; padding: 0; background: rgba(255,255,255,.055); border: 1px solid transparent; border-radius: 3px; clip-path: none; text-transform: none; letter-spacing: 0; color: #e8cf6a; overflow: hidden; opacity: 1; filter: none; }
+#loja #lojaItens button.artigo .n { position: absolute; left: 6px; top: 4px; font-size: 10px; color: #85888b; font-weight: 400; }
+#loja #lojaItens button.artigo .nome { position: absolute; right: 6px; top: 4px; left: 18px; text-align: right; font-size: 10px; line-height: 1.15; }
+#loja #lojaItens button.artigo .icone { position: absolute; left: 8%; right: 8%; top: 19px; height: 34px; width: 84%; object-fit: contain; pointer-events: none; }
+#loja #lojaItens button.artigo .valor { position: absolute; right: 6px; bottom: 3px; font-size: 10px; font-weight: 700; }
+#loja #lojaItens button.artigo:hover, #loja #lojaItens button.artigo.foco { background: rgba(255,255,255,.17); color: #fff0a8; transform: none; box-shadow: none; }
+#loja #lojaItens button.artigo.meu { border-color: rgba(255,255,255,.55); color: #6d7073; }
+#loja #lojaItens button.artigo.meu .icone { filter: grayscale(1) brightness(.6); }
+#loja #lojaItens button.artigo.caro { color: #7c7358; cursor: default; }
+#loja #lojaItens button.artigo.caro .icone { opacity: .35; }
+#loja #lojaItens button.artigo .volta { position: absolute; left: 6px; bottom: 1px; font-size: 15px; color: #fff; }
+#lojaRodape { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 6px; border-top: 1px solid rgba(255,255,255,.1); padding-top: 8px; margin-top: 4px; }
+#lojaPeso { margin-right: auto; color: #b9a96a; font-size: 11px; }
+#loja #lojaRodape button { background: none; border: 0; clip-path: none; box-shadow: none; padding: 7px 6px; color: #cdb968; font-size: 10px; letter-spacing: 0; }
+#loja #lojaRodape button:hover, #loja #lojaRodape button.foco { color: #fff; background: rgba(255,255,255,.08); }
+#lojaLado { flex: 0 0 min(320px, 28vw); align-self: center; height: min(640px, 94vh); display: flex; flex-direction: column; min-width: 0; }
+#lojaBoneco { flex: 1; min-height: 0; width: 100%; display: block; }
+#lojaFicha { background: rgba(8,8,9,.82); padding: 9px 12px; font-size: 11px; color: #b9bcbf; min-height: 108px; }
+#lojaFicha b { display: block; font-size: 13px; color: #9db4ff; margin-bottom: 4px; }
+#lojaFicha p { margin: 0 0 4px; }
+#lojaFicha .est { display: flex; align-items: center; gap: 6px; font-size: 9px; }
+#lojaFicha .est em { width: 52px; font-style: normal; }
+#lojaFicha .est > i { flex: 1; height: 4px; background: rgba(255,255,255,.14); overflow: hidden; }
+#lojaFicha .est > i > i { display: block; height: 100%; background: #e8cf6a; }
+@media (max-width: 700px) { #lojaLado { display: none; } #lojaItens { gap: 4px; } }
+@media (orientation: portrait) and (max-width: 700px) { #lojaItens { grid-template-columns: repeat(3, 1fr); } }
+@media (max-height: 520px) {
+  #loja { gap: 8px; } #lojaLado { flex-basis: 22vw; } #lojaFicha { display: none; }
+  .lojaCab { padding: 3px 2px; margin-bottom: 3px; font-size: 11px; } #lojaDinheiro { font-size: 16px; }
+  #lojaItens .grupo h3 { font-size: 11px; margin-bottom: 3px; }
+  #loja #lojaItens button.artigo { height: calc((100vh - 112px) / 3); max-height: 66px; min-height: 40px; margin-bottom: 4px; }
+  #loja #lojaItens button.artigo .icone { top: 14px; height: calc(100% - 25px); }
+  #lojaRodape { padding-top: 2px; margin-top: 0; } #loja #lojaRodape button { padding: 6px; font-size: 10px; }
+}
 </style>
 </head>
 <body>
@@ -481,10 +493,10 @@ body.toque #pausa .teclas { display: none; }
 <div id="placar" class="oculto"></div>
 
 <div id="loja" class="ecra oculto"><div class="painel">
-  <div class="lojaCab"><div><h2>Loja</h2><span id="lojaPeso"></span></div><span id="lojaTempo"></span><span id="lojaDinheiro"></span></div>
+  <div class="lojaCab"><span id="lojaDinheiro"></span><span id="lojaTempo"></span><span id="lojaMinimo"></span></div>
   <div id="lojaItens"></div>
-  <div class="botoes"><span class="dica">Comprou a arma errada? Toque em <b>Vender</b> durante a fase de compra.</span><button class="principal" id="lojaFechar">Fechar (B)</button><button id="lojaJa">Começar a ronda já (Enter)</button></div>
-</div></div>
+  <div id="lojaRodape"><span id="lojaPeso"></span><button id="lojaRecomprar">[F4] Recomprar anteriores</button><button id="lojaAuto">[F3] Compra automática</button><button id="lojaTudo">[Del] Reembolsar tudo</button><button id="lojaFechar">[B] Voltar</button><button id="lojaJa">[Enter] Começar já</button></div>
+</div><div id="lojaLado"><canvas id="lojaBoneco"></canvas><div id="lojaFicha"></div></div></div>
 
 <div id="toque" class="oculto">
   <div id="joyBase"></div><div id="joyPino"></div>
@@ -3856,7 +3868,7 @@ const Partida = (() => {
 const Loja = (() => {
   const L = { aberta: false };
   const treino = () => !Partida.ativa || Partida.ffa; // no mata-mata tudo é grátis
-  const GRUPOS = [["Pistolas", ["pistola", "pesada"]], ["SMG e caçadeira", ["smg", "caçadeira"]], ["Rifles e sniper", ["ak", "m4", "sniper"]], ["Proteção", ["leve", "pesado", "kit"]], ["Granadas", ["he", "flash", "fumo"]]];
+  const GRUPOS = [["Equipamento", ["leve", "pesado", "kit"]], ["Pistolas", ["pistola", "pesada"]], ["Gama média", ["smg", "caçadeira"]], ["Espingardas", ["ak", "m4", "sniper"]], ["Granadas", ["flash", "fumo", "he"]]];
   const item = id => ARMAS[id] || GRANADAS[id] || EQUIPAMENTO[id];
   function tem(id) {
     const e = Partida.eu;
@@ -3866,6 +3878,7 @@ const Loja = (() => {
     return id === "kit" ? e.kit : id === "leve" ? e.armadura >= 50 : e.armadura >= 100 && e.capacete;
   }
   const disponivel = id => !(EQUIPAMENTO[id] && (treino() || (EQUIPAMENTO[id].soCT && Partida.eu.lado !== "CT")));
+  const visivel = id => !(EQUIPAMENTO[id] && EQUIPAMENTO[id].soCT && Partida.eu.lado !== "CT");
   const preco = id => treino() ? 0 : item(id).preco;
   // o que foi comprado nesta fase de compra pode ser devolvido pelo preço pago
   let compras = {};
@@ -3915,37 +3928,176 @@ const Loja = (() => {
     Som.compra(); desenhar(); sincronizar(volta); return true;
   }
   const barra = (nome, v) => `<span class="est"><em>${nome}</em><i><i style="width:${Math.round(limitar(v, 0.04, 1) * 100)}%"></i></i></span>`;
-  function descricao(id) {
-    const a = ARMAS[id];
-    if (!a) return `<small>${{ leve: "Absorve parte do dano no corpo", pesado: "Colete e capacete", kit: "Desarma a bomba em metade do tempo", he: "Explode e fere à volta", flash: "Cega quem estiver a olhar", fumo: "Tapa a visão" }[id] || ""}</small>`;
-    return barra("Dano", a.dano * a.balins / 120) + barra("Cadência", 0.1 / a.intervalo) + barra("Leveza", 1 - Peso.deItem(id) / 7) +
-      `<small>${a.carregador} balas · ${Peso.texto(Peso.deItem(id))}</small>`;
+  const TEXTOS = {
+    faca: "Sempre contigo.", pistola: "A pistola inicial. Precisa e grátis.", pesada: "Muito dano por tiro. Boa em rondas de poupança.",
+    smg: "Leve e rápida. Dá mais dinheiro por abate.", "caçadeira": "Mortal ao perto, fraca ao longe.",
+    ak: "Dano alto, recuo forte.", m4: "Precisa e controlável.", sniper: "Um tiro, um abate. Pesada e lenta. Tem mira.",
+    leve: "Absorve parte do dano no corpo.", pesado: "Colete e capacete.", kit: "Desarma a bomba em metade do tempo.",
+    he: "Explode e fere à volta.", flash: "Cega quem estiver a olhar.", fumo: "Tapa a visão."
+  };
+  const NOMES = { leve: "Colete", pesado: "Colete + Elmo", kit: "Kit de desarme", he: "Granada HE", flash: "Granada de Luz", fumo: "Granada de Fumo" };
+  const nome = id => NOMES[id] || item(id).nome;
+  const custoDe = id => id === "pistola" ? 0 : preco(id);
+  const trocadaPor = id => ARMAS[id] ? Object.keys(compras).find(k => ARMAS[k] && ARMAS[k].slot === ARMAS[id].slot && vendivel(k)) : null;
+
+  // ---- colete, capacete e kit (formas simples) ----
+  function equipamento3D(id) {
+    const g = new THREE.Group(), mat = c => new THREE.MeshStandardMaterial({ color: c, roughness: 0.75, metalness: 0.15 });
+    const caixa = (w, h, d, x, y, z, c) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat(c)); m.position.set(x, y, z); g.add(m); };
+    if (id === "kit") { caixa(0.22, 0.14, 0.08, 0, 0, 0, 0x35402c); caixa(0.1, 0.025, 0.03, 0, 0.09, 0, 0x1c2018); caixa(0.16, 0.02, 0.01, 0, 0.01, 0.045, 0xb0852e); return g; }
+    caixa(0.3, 0.25, 0.09, 0, -0.04, 0, 0x4a4d52);
+    for (const x of [-0.1, 0.1]) caixa(0.075, 0.12, 0.085, x, 0.14, 0, 0x3d4045);
+    for (const x of [-0.085, 0, 0.085]) caixa(0.07, 0.085, 0.035, x, -0.1, 0.06, 0x33363a);
+    if (id === "pesado") {
+      const cap = new THREE.Mesh(new THREE.SphereGeometry(0.11, 20, 12, 0, Math.PI * 2, 0, Math.PI * 0.6), mat(0x2b2e33));
+      cap.position.set(0, 0.17, 0.05); g.add(cap);
+    }
+    return g;
   }
-  let n = [];
+
+  // ---- ícones: silhuetas douradas tiradas dos próprios modelos 3D ----
+  const icones = {};
+  function gerarIcones() {
+    if (icones.ak) return;
+    let r; try { r = new THREE.WebGLRenderer({ alpha: true, antialias: true }); } catch (e) { return; }
+    const W = 256, H = 104; r.setSize(W, H, false);
+    const palco = new THREE.Scene(), cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 20);
+    palco.overrideMaterial = new THREE.MeshBasicMaterial({ color: 0xe8cf6a, side: THREE.DoubleSide });
+    for (const id of ["faca", ...GRUPOS.flatMap(g => g[1])]) {
+      const m = ARMAS[id] ? Modelos.arma(id) : GRANADAS[id] ? Modelos.granada(id, 1) : equipamento3D(id);
+      if (EQUIPAMENTO[id]) m.rotation.y = -Math.PI / 2; // de frente para a câmara
+      const fora = []; m.traverse(o => { if (o.isSprite && o.visible) { o.visible = false; fora.push(o); } });
+      palco.add(m); m.updateMatrixWorld(true);
+      const cx = new THREE.Box3().setFromObject(m), c = cx.getCenter(new THREE.Vector3()), t = cx.getSize(new THREE.Vector3());
+      const meia = Math.max(t.z / 2, t.y / 2 * (W / H)) * 1.04;
+      cam.left = -meia; cam.right = meia; cam.top = meia * H / W; cam.bottom = -cam.top;
+      cam.position.set(c.x - 5, c.y, c.z); cam.lookAt(c); cam.updateProjectionMatrix();
+      r.render(palco, cam); icones[id] = r.domElement.toDataURL();
+      palco.remove(m); fora.forEach(o => o.visible = true);
+    }
+    r.dispose(); r.forceContextLoss();
+  }
+
+  // ---- personagem à direita, a segurar o artigo escolhido ----
+  let vista = null, escolhido = null, mostrado = null;
+  function criarVista() {
+    const tela = $("lojaBoneco");
+    let render; try { render = new THREE.WebGLRenderer({ canvas: tela, alpha: true, antialias: true }); } catch (e) { return null; }
+    const palco = new THREE.Scene(), camara = new THREE.PerspectiveCamera(30, 1, 0.1, 20);
+    palco.add(new THREE.HemisphereLight(0xdfe6ee, 0x55463a, 1.7));
+    const chave = new THREE.DirectionalLight(0xfff0da, 2.2); chave.position.set(-2, 2.5, 3); palco.add(chave);
+    const contra = new THREE.DirectionalLight(0xffc47a, 2.4); contra.position.set(2.5, 2, -2.5); palco.add(contra);
+    const bonecos = {};
+    function boneco(atacante) {
+      const k = atacante ? "T" : "CT";
+      if (!bonecos[k]) {
+        const b = Personagens.criar(atacante); if (!b) return null;
+        const pai = new THREE.Group(); pai.add(b.g); pai.rotation.y = -0.55; palco.add(pai);
+        bonecos[k] = { b, pai, id: null, extra: null };
+      }
+      return bonecos[k];
+    }
+    let larg = 0, alt = 0, antes = 0;
+    function desenharQuadro(agora) {
+      const w = tela.clientWidth, h = tela.clientHeight;
+      if (!w || !h) return;
+      if (w !== larg || h !== alt) {
+        larg = w; alt = h; render.setPixelRatio(Math.min(devicePixelRatio || 1, 1.5)); render.setSize(w, h, false);
+        camara.aspect = w / h;
+        const d = 2.55 * Math.max(1, 0.62 / camara.aspect);
+        camara.position.set(0, 1.35, d); camara.lookAt(0, 1.14, 0); camara.updateProjectionMatrix();
+      }
+      const atacante = !Partida.ativa || Partida.eu.lado !== "CT", x = boneco(atacante); if (!x) return;
+      for (const y of Object.values(bonecos)) y.pai.visible = y === x;
+      const id = escolhido || Armas.inv.primaria || Armas.inv.pistola || "faca";
+      if (x.id !== id) {
+        x.id = id;
+        if (x.extra) { x.pai.remove(x.extra); x.extra = null; }
+        if (ARMAS[id]) x.b.trocar(id);
+        else {
+          x.b.trocar("pistola"); // as mãos ficam juntas à frente do peito
+          x.extra = GRANADAS[id] ? Modelos.granada(id, 1) : equipamento3D(id); x.pai.add(x.extra);
+        }
+      }
+      const dt = Math.min(0.05, (agora - antes) / 1000 || 0); antes = agora;
+      x.b.atualizar(dt, 0, 1.8, 0, false, false);
+      const naMao = x.b.g.children.find(o => o.isGroup && o.position.z > 0 && o.children.length);
+      if (naMao) { if (x.extra) { naMao.visible = false; x.extra.position.copy(naMao.position); if (EQUIPAMENTO[id]) { x.extra.scale.setScalar(0.8); x.extra.position.y -= id === "pesado" ? 0.25 : id === "leve" ? 0.19 : 0.08; } } }
+      render.render(palco, camara);
+    }
+    return desenharQuadro;
+  }
+  function ficha(id) {
+    if (!id) { $("lojaFicha").innerHTML = "<p>Passa por cima de um artigo para ver os detalhes.</p>"; return; }
+    const a = ARMAS[id];
+    $("lojaFicha").innerHTML = `<b>${nome(id)}</b><p>${TEXTOS[id] || ""}</p>` + (a && a.carregador ?
+      barra("Dano", a.dano * a.balins / 120) + barra("Cadência", 0.1 / a.intervalo) + barra("Leveza", 1 - Peso.deItem(id) / 7) +
+      `<p>${a.carregador} balas · ${Peso.texto(Peso.deItem(id))}</p>` : "");
+  }
+  function ciclo(agora) {
+    if (!L.aberta) return;
+    requestAnimationFrame(ciclo);
+    // com o comando, o destaque manda; com o rato ou o dedo, o último artigo tocado
+    const f = $("lojaItens").querySelector(".foco"); if (f) escolhido = f.dataset.id;
+    if (escolhido !== mostrado) ficha(mostrado = escolhido);
+    if (vista) vista(agora);
+  }
+
   function desenhar() {
-    n = [];
-    $("lojaDinheiro").textContent = treino() ? "Tudo grátis" : "$" + Partida.eu.dinheiro;
+    $("lojaDinheiro").textContent = treino() ? "Tudo grátis" : Partida.eu.dinheiro + "$";
     { const kg = Peso.total(), lento = Math.round((1 - Peso.fator()) * 100); $("lojaPeso").textContent = "Armas " + Peso.texto(kg) + (lento ? " · −" + lento + " % velocidade" : " · sem penalização"); }
-    $("lojaItens").innerHTML = GRUPOS.map(([nome, ids]) => `<div class="grupo"><h3>${nome}</h3>` + ids.filter(disponivel).map(id => {
-      const t = tem(id), c = id === "pistola" ? 0 : preco(id), v = vendivel(id);
-      const trocada = ARMAS[id] ? Object.keys(compras).find(k => ARMAS[k] && ARMAS[k].slot === ARMAS[id].slot && vendivel(k)) : null;
-      const caro = !treino() && Partida.eu.dinheiro + (trocada ? compras[trocada].custo : 0) < c;
-      const etiqueta = v ? (treino() ? "Devolver" : "Vender +$" + compras[id].custo) : t ? "Equipado" : c ? "$" + c : "Grátis";
-      return `<button class="artigo${t ? " meu" : ""}${v ? " venda" : ""}" data-${v ? "vende" : "compra"}="${id}" ${!v && (t || caro) ? "disabled" : ""}>` +
-        `<span class="topo"><b>${item(id).nome}</b><span class="valor">${etiqueta}</span></span>${descricao(id)}</button>`;
+    $("lojaMinimo").textContent = treino() ? "" : "Mínimo da próxima ronda: " + (Partida.eu.dinheiro + Math.min(3400, 1400 + 500 * Partida.derrotas.nos)) + "$";
+    $("lojaItens").innerHTML = GRUPOS.map(([titulo, ids], g) => `<div class="grupo${coluna === g ? " escolhida" : ""}"><h3><i>${g + 1}</i>${titulo}</h3>` + ids.filter(visivel).map((id, k) => {
+      const t = tem(id), c = custoDe(id), v = vendivel(id), fora = !disponivel(id), troca = trocadaPor(id);
+      const caro = !t && (fora || (!treino() && Partida.eu.dinheiro + (troca ? compras[troca].custo : 0) < c));
+      const etiqueta = fora ? "só em rondas" : c ? c + "$" : "Grátis";
+      return `<button class="artigo${t ? " meu" : ""}${caro ? " caro" : ""}" data-id="${id}" data-${v ? "vende" : "compra"}="${id}" aria-disabled="${!v && (t || caro)}" title="${v ? "Devolver" : ""}">` +
+        `<span class="n">${k + 1}</span><span class="nome">${nome(id)}</span>${icones[id] ? `<img class="icone" src="${icones[id]}" alt="">` : ""}` +
+        `<span class="valor">${etiqueta}</span>${v ? '<span class="volta">↩</span>' : ""}</button>`;
     }).join("") + "</div>").join("");
   }
-  L.limpar = () => { compras = {}; };
+
+  // ---- atalhos do CS2: número da coluna e depois o do artigo ----
+  let coluna = null, anteriores = [];
+  const lista = () => Object.keys(compras).filter(id => compras[id].r === ronda());
+  function reembolsar() { let algum = false; for (const id of lista()) if (vender(id)) algum = true; return algum; }
+  function recomprar() { for (const id of anteriores) comprar(id); }
+  function automatica() {
+    comprar("pesado") || comprar("leve");
+    if (!Armas.inv.primaria) ["ak", "m4", "smg", "caçadeira"].some(comprar);
+    for (const id of ["he", "flash", "fumo"]) comprar(id);
+    if (Partida.ativa && Partida.eu.lado === "CT") comprar("kit");
+  }
+  // guarda o que se comprou na ronda anterior antes de começar a nova lista
+  function lembrar() { const velhas = Object.keys(compras).filter(id => compras[id].r !== ronda()); if (velhas.length) { anteriores = velhas; for (const id of velhas) delete compras[id]; } }
+  L.tecla = e => {
+    const n = +(/^(?:Digit|Numpad)([1-9])$/.exec(e.code) || [])[1];
+    if (n) {
+      if (coluna === null) { if (n <= GRUPOS.length) coluna = n - 1; }
+      else { const id = GRUPOS[coluna][1].filter(visivel)[n - 1]; coluna = null; if (id) { escolhido = id; comprar(id); } }
+    } else if (e.code === "F4") recomprar();
+    else if (e.code === "F3") automatica();
+    else if (e.code === "Delete") reembolsar();
+    else return false;
+    desenhar(); return true;
+  };
+  for (const ev of ["pointerover", "focusin", "click"]) $("lojaItens").addEventListener(ev, e => { const b = e.target.closest("[data-id]"); if (b) escolhido = b.dataset.id; });
+  $("lojaRecomprar").onclick = recomprar; $("lojaAuto").onclick = automatica; $("lojaTudo").onclick = reembolsar;
+  L.limpar = () => { compras = {}; anteriores = []; };
   L.abrir = () => {
     if (L.aberta || Jogo.estado !== "jogo") return;
     if (Partida.ativa && ((Partida.fase !== "congelar" && !Partida.ffa) || !Partida.eu.vivo)) { UI.faixa("Loja fechada", "Só na fase de compra", 1.5); return; }
+    lembrar(); gerarIcones(); coluna = null; escolhido = null; mostrado = undefined;
     L.aberta = true; desenhar(); $("loja").classList.remove("oculto"); Jogo.paraLoja();
+    if (!vista && $("lojaBoneco").clientWidth) vista = criarVista();
+    requestAnimationFrame(ciclo);
   };
   L.fechar = semVoltar => { if (!L.aberta) return; L.aberta = false; $("loja").classList.add("oculto"); if (!semVoltar) Jogo.daLoja(); };
   L.atualizar = () => {
     if (!L.aberta) return;
     if (Partida.ativa && (Partida.ffa ? !Partida.eu.vivo : Partida.fase !== "congelar")) { L.fechar(); return; }
-    $("lojaTempo").textContent = Partida.ativa && !Partida.ffa ? "Fecha em " + Math.ceil(Math.max(0, Partida.t)) + " s" : "";
+    const seg = Math.ceil(Math.max(0, Partida.t)), texto = Partida.ativa && !Partida.ffa ? `Tempo de compra restante<b class="${seg <= 5 ? "pouco" : ""}">${String(Math.floor(seg / 60)).padStart(2, "0")}:${String(seg % 60).padStart(2, "0")}</b>` : "";
+    if ($("lojaTempo").innerHTML !== texto) $("lojaTempo").innerHTML = texto;
   };
   $("lojaItens").addEventListener("click", e => { const b = e.target.closest("[data-compra]"); if (b) return comprar(b.dataset.compra); const v = e.target.closest("[data-vende]"); if (v) vender(v.dataset.vende); });
   $("lojaFechar").onclick = () => L.fechar();
@@ -4248,6 +4400,7 @@ const Jogo = (() => {
     if (J.estado === "loja") {
       if (acao === "loja" || e.code === "Escape") { e.preventDefault(); Loja.fechar(); }
       if (e.code === "Enter") { e.preventDefault(); $("lojaJa").click(); }
+      if (Loja.tecla(e)) e.preventDefault();
       return;
     }
     if (J.estado !== "jogo") return;
@@ -4590,7 +4743,7 @@ const Comando = (() => {
   return C;
 })();
 
-if (Toque.ativo) { $("lojaFechar").textContent = "Fechar"; $("lojaJa").textContent = "Começar já"; }
+if (Toque.ativo) { $("lojaFechar").textContent = "Voltar"; $("lojaJa").textContent = "Começar já"; $("lojaRecomprar").textContent = "Recomprar"; $("lojaAuto").textContent = "Auto"; $("lojaTudo").textContent = "Reembolsar"; }
 
 // ---------- MÓDULO: Rede (multijogador online: salas com código, Supabase Realtime) ----------
 // O anfitrião corre a partida inteira (bots, bomba, economia). Os amigos entram na mesma equipa
