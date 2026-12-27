@@ -613,7 +613,7 @@ body.toque #pausa .teclas { display: none; }
   <button class="principal" id="btContinuar">Continuar</button>
   <div class="grelha">
     <button id="btPausaLoja"><b>Loja</b><small>Comprar e vender armas</small></button>
-    <button data-conf="Sons"><b>Sons</b><small>Volume da música e efeitos</small></button>
+    <button data-conf="Sons"><b>Sons</b><small>Volume dos efeitos</small></button>
     <button data-conf="Controlos"><b>Controlos</b><small>Teclas, toque e comando</small></button>
     <button data-conf="Gráficos"><b>Gráficos</b><small>Visão, resolução e sombras</small></button>
   </div>
@@ -734,12 +734,7 @@ const Som = (() => {
   // arma: [gravação, volume, velocidade]
   const TIROS = { pistola: ["pistola", .6, 1], pesada: ["pistola", .85, .8], smg: ["smg", .5, 1.1], ak: ["rifle", .7, .95], m4: ["rifle", .6, 1.08], sniper: ["sniper", .95, 1], cacadeira: ["sniper", .9, .82] };
   const amostras = {};
-  const ACORDES = {
-    armazem: [[55, 82.4, 130.8], [49, 73.4, 116.5], [43.65, 65.4, 110], [49, 73.4, 123.5]],
-    cidade: [[73.4, 110, 185], [65.4, 98, 155.6], [58.3, 87.3, 138.6], [65.4, 98, 164.8]],
-    base: [[41.2, 61.7, 98], [38.9, 58.3, 92.5], [36.7, 55, 87.3], [41.2, 65.4, 98]]
-  };
-  let ctx, gEfeitos, gMusica, ruido, gEco, sala, pe = 0, saida = null, ultimoPasso = 0, acordes = ACORDES.armazem, mapaId = "armazem";
+  let ctx, gEfeitos, ruido, gEco, sala, pe = 0, saida = null, ultimoPasso = 0, mapaId = "armazem";
   function iniciar() {
     if (ctx) { if (ctx.state === "suspended") ctx.resume(); return; }
     const AC = window.AudioContext || window.webkitAudioContext;
@@ -747,8 +742,8 @@ const Som = (() => {
     ctx = new AC();
     const comp = ctx.createDynamicsCompressor();
     comp.connect(ctx.destination);
-    gEfeitos = ctx.createGain(); gMusica = ctx.createGain();
-    gEfeitos.connect(comp); gMusica.connect(comp);
+    gEfeitos = ctx.createGain();
+    gEfeitos.connect(comp);
     // eco do espaço: cada mapa tem a sua "sala" (fechada no armazém, curta no deserto)
     sala = ctx.createConvolver(); gEco = ctx.createGain();
     gEfeitos.connect(sala); sala.connect(gEco); gEco.connect(comp);
@@ -758,18 +753,9 @@ const Som = (() => {
     for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
     volumes();
     for (const [nome, b64] of Object.entries(GRAVADOS)) ctx.decodeAudioData(Uint8Array.from(atob(b64), c => c.charCodeAt(0)).buffer, b => { amostras[nome] = b; }, () => {});
-    // música ambiente: acordes graves que mudam lentamente
-    const filtro = ctx.createBiquadFilter(); filtro.type = "lowpass"; filtro.frequency.value = 420; filtro.connect(gMusica);
-    const vozes = [0, 1, 2].map(() => {
-      const o = ctx.createOscillator(), g = ctx.createGain();
-      o.type = "sawtooth"; g.gain.value = 0.045; o.connect(g); g.connect(filtro); o.start(); return o;
-    });
-    let n = 0;
-    const mudar = () => { const a = acordes[n++ % 4]; vozes.forEach((o, i) => o.frequency.setTargetAtTime(a[i], ctx.currentTime, 0.8)); };
-    mudar(); setInterval(mudar, 6000);
   }
-  // som de fundo de cada mapa: zumbido no armazém, vento na cidade e na base
-  function mapa(id) { mapaId = id; acordes = ACORDES[id] || ACORDES.armazem; montarEco(); }
+  // cada mapa muda o eco e o som dos passos
+  function mapa(id) { mapaId = id; montarEco(); }
   // [duração da cauda em segundos, quantidade de eco]
   const ECOS = { armazem: [1.4, .34], medina: [.8, .2], cidade: [1.0, .17], base: [1.6, .09], deserto: [1.6, .09] };
   function montarEco() {
@@ -783,7 +769,6 @@ const Som = (() => {
   function volumes() {
     if (!ctx) return;
     gEfeitos.gain.value = Opcoes.v.som ? Opcoes.v.efeitos / 100 : 0;
-    gMusica.gain.value = Opcoes.v.som ? Opcoes.v.musica / 100 : 0;
   }
   function sopro(dur, freq, vol, tipo = "lowpass", atraso = 0) {
     if (!ctx) return;
@@ -4381,7 +4366,7 @@ const UI = (() => {
     pararCaptura();
   }, true);
   const ABAS = {
-    "Sons": () => interruptor("Som", "som") + deslizador("Música", "musica", 0, 100, "%") + deslizador("Efeitos", "efeitos", 0, 100, "%"),
+    "Sons": () => interruptor("Som", "som") + deslizador("Efeitos", "efeitos", 0, 100, "%"),
     "Controlos": () => "<div class='abas sub-abas'>" + SUB.map(n => `<button data-sub="${n}" class="${n === subAba ? "ativa" : ""}">${n}</button>`).join("") + "</div>" + CONTROLOS[subAba](),
     "Gráficos": () => deslizador("Campo de visão", "fov", 65, 105, "°") + deslizador("Resolução", "resolucao", 50, 100, "%") + interruptor("Modo desempenho (reabrir o jogo)", "desempenho") + interruptor("Sombras", "sombras") +
       interruptor("Partículas e rasto de bala", "particulas") + interruptor("Tremor de ecrã", "tremor") + interruptor("Números de dano", "numeros") + interruptor("Contador de FPS", "fps"),
