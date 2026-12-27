@@ -1180,7 +1180,7 @@ const Personagens = (() => {
     const nome = atacante ? "terrorista" : "defensor"; if (!prontos[nome]) return null;
     const r = recortar(nome, lado === "D" ? "Right" : "Left", !!raio); if (!r) return null;
     const g = new THREE.Group(), dentro = new THREE.Group();
-    for (const x of r.pecas) { const m = new THREE.Mesh(x.geo, x.material); m.position.copy(r.cotovelo).negate(); dentro.add(m); }
+    for (const x of r.pecas) { const m = new THREE.Mesh(x.geo, luva(x.material)); m.position.copy(r.cotovelo).negate(); dentro.add(m); }
     // alinha os dedos com a direção do braço e vira a palma para a arma
     const base = (frente, palma) => { const x = frente.clone().normalize(), y = palma.clone().addScaledVector(x, -palma.dot(x)).normalize(); return new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, y, x.clone().cross(y))); };
     const de = r.pulso.clone().sub(r.cotovelo), para = mao.clone().sub(cotovelo).normalize();
@@ -1197,7 +1197,90 @@ const Personagens = (() => {
     }
     return g;
   }
-  return { criar, braco, carregado, prontos };
+  // mão de apoio (esquerda) em primeira pessoa: como no CS2, o pulso dobra, a palma fica por baixo
+  // do guarda-mão, os dedos sobem pelo outro lado e o polegar segue o cano
+  const apoios = {};
+  // luvas escuras nas mãos em primeira pessoa (os soldados vistos de fora ficam iguais)
+  const escuras = new Map();
+  function luva(mat) {
+    if (mat.name !== "luvas") return mat;
+    if (!escuras.has(mat)) { const m = mat.clone(); m.color.multiplyScalar(0.22); escuras.set(mat, m); }
+    return escuras.get(mat);
+  }
+  function posarApoio(nome) {
+    if (apoios[nome]) return apoios[nome];
+    const corpo = GLTF_EXTRA.clone(prontos[nome].scene), ossos = {};
+    corpo.traverse(o => { if (o.isSkinnedMesh) o.skeleton.pose(); });
+    corpo.updateMatrixWorld(true);
+    corpo.traverse(o => { if (o.isBone) { const m = o.name.match(/Left(ForeArm|Hand.*)$/); if (m) ossos[m[1]] = o; } });
+    if (!ossos.ForeArm || !ossos.Hand || !ossos.HandMiddle1) return null;
+    const onde = o => o.getWorldPosition(new THREE.Vector3()), giro = o => o.getWorldQuaternion(new THREE.Quaternion());
+    const porGiro = (o, q) => { o.quaternion.copy(giro(o.parent).invert().multiply(q)); o.updateMatrixWorld(true); };
+    const base = (frente, palma) => { const x = frente.clone().normalize(), y = palma.clone().addScaledVector(x, -palma.dot(x)).normalize(); return new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, y, x.clone().cross(y))); };
+    const palma0 = v3(0, -1, 0), dedos0 = onde(ossos.HandMiddle1).sub(onde(ossos.Hand)).normalize();
+    // dedos: dobram para o lado da palma, à volta do guarda-mão
+    const dobrar = (osso, eixo, ang) => { if (osso) porGiro(osso, new THREE.Quaternion().setFromAxisAngle(eixo, ang).multiply(giro(osso))); };
+    const eixo = dedos0.clone().cross(palma0).normalize();
+    ["Index", "Middle", "Ring", "Pinky"].forEach(d => [0.75, 0.9, 0.7].forEach((ang, i) => dobrar(ossos["Hand" + d + (i + 1)], eixo, ang)));
+    if (ossos.HandThumb1 && ossos.HandThumb2) {
+      const eixoP = onde(ossos.HandThumb2).sub(onde(ossos.HandThumb1)).normalize().cross(palma0).normalize();
+      [0.35, 0.2, 0.2].forEach((ang, i) => dobrar(ossos["HandThumb" + (i + 1)], eixoP, ang));
+    }
+    // para onde ficam os dedos, a palma e o antebraço (coordenadas da arma)
+    const dedos = v3(0.85, 0.1, -0.5).normalize(), palma = v3(0.25, 1, 0).normalize(), ante = v3(0.34, 0.4, -0.85).normalize();
+    const qMao = base(dedos, palma).multiply(base(dedos0, palma0).invert()), maoFinal = qMao.clone().multiply(giro(ossos.Hand));
+    const eixoAnte = onde(ossos.Hand).sub(onde(ossos.ForeArm)).normalize().applyQuaternion(qMao);
+    porGiro(ossos.ForeArm, new THREE.Quaternion().setFromUnitVectors(eixoAnte, ante).multiply(qMao).multiply(giro(ossos.ForeArm)));
+    porGiro(ossos.Hand, maoFinal);
+    corpo.updateMatrixWorld(true);
+    // ponto da palma que encosta à arma
+    const contacto = onde(ossos.Hand).lerp(onde(ossos.HandMiddle1), 0.75).addScaledVector(palma, 0.022);
+    const doBraco = /Left(ForeArm|Hand)/, pecas = [], p = new THREE.Vector3();
+    corpo.traverse(o => {
+      if (!o.isSkinnedMesh) return;
+      o.skeleton.update();
+      const g = o.geometry, pos = g.attributes.position, si = g.attributes.skinIndex, sw = g.attributes.skinWeight;
+      const dentro = new Uint8Array(pos.count), novo = new Float32Array(pos.count * 3);
+      for (let i = 0; i < pos.count; i++) {
+        let peso = 0; for (let k = 0; k < 4; k++) if (doBraco.test(o.skeleton.bones[si.getComponent(i, k)].name)) peso += sw.getComponent(i, k);
+        dentro[i] = peso > 0.5 ? 1 : 0;
+        p.fromBufferAttribute(pos, i); o.applyBoneTransform(i, p); p.applyMatrix4(o.matrixWorld).sub(contacto); p.toArray(novo, i * 3);
+      }
+      const ind = g.index ? g.index.array : Array.from({ length: pos.count }, (_, i) => i), sel = [];
+      for (let t = 0; t < ind.length; t += 3) if (dentro[ind[t]] && dentro[ind[t + 1]] && dentro[ind[t + 2]]) sel.push(ind[t], ind[t + 1], ind[t + 2]);
+      if (!sel.length) return;
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute("position", new THREE.BufferAttribute(novo, 3));
+      if (g.attributes.uv) geo.setAttribute("uv", g.attributes.uv);
+      geo.setIndex(sel); geo.computeVertexNormals();
+      pecas.push({ geo, material: o.material });
+    });
+    return (apoios[nome] = pecas.length ? pecas : null);
+  }
+  // encosta a palma à parte de baixo da arma, à distância z do punho
+  function apoio(atacante, arma, z) {
+    const nome = atacante ? "terrorista" : "defensor"; if (!prontos[nome]) return null;
+    const pecas = posarApoio(nome); if (!pecas) return null;
+    let baixo = Infinity, esq = Infinity, dir = -Infinity;
+    arma.updateMatrixWorld(true);
+    const inv = arma.matrixWorld.clone().invert(), p = new THREE.Vector3();
+    arma.traverse(o => {
+      if (!o.isMesh || o === arma.userData.pente) return;
+      const pos = o.geometry.attributes.position, m = inv.clone().multiply(o.matrixWorld);
+      for (let i = 0; i < pos.count; i++) {
+        p.fromBufferAttribute(pos, i).applyMatrix4(m);
+        if (Math.abs(p.z - z) > 0.035) continue;
+        baixo = Math.min(baixo, p.y); esq = Math.min(esq, p.x); dir = Math.max(dir, p.x);
+      }
+    });
+    if (baixo === Infinity) return null;
+    const g = new THREE.Group();
+    for (const x of pecas) g.add(new THREE.Mesh(x.geo, luva(x.material)));
+    g.position.set((esq + dir) / 2 - 0.006, baixo + 0.004, z);
+    return g;
+  }
+  const v3 = (x, y, z) => new THREE.Vector3(x, y, z);
+  return { criar, braco, apoio, carregado, prontos };
 })();
 
 // ---------- MÓDULO: Mapas (Armazém, Cidade Deserta, Base Militar) ----------
@@ -2421,6 +2504,8 @@ const Armas = (() => {
   const porta = new THREE.Group(), maoEsq = new THREE.Group(), bracos = new THREE.Group(); arma.add(porta, bracos, maoEsq);
   const modelos = {};
   let atual = null;
+  // onde a mão esquerda agarra cada arma longa (distância à frente do punho)
+  const APOIO_Z = { smg: -0.16, ak: -0.19, m4: -0.2, sniper: -0.2, "caçadeira": -0.27 };
   function modeloGranada() {
     const g = new THREE.Group(), m = Modelos.granada(a.granada, 0.75);
     m.rotation.y = -0.6; g.add(m); g.position.set(0.018, -0.035, -0.035); return g;
@@ -2433,7 +2518,7 @@ const Armas = (() => {
     porta.add(atual);
     if (cat === "longa") {
       bracos.add(braco("D", laranja, v(0.2, -0.27, 0.36), v(0.025, -0.085, 0.07)));
-      maoEsq.add(braco("E", laranja, v(-0.21, -0.25, -0.05), v(-0.045, -0.085, -0.24)));
+      maoEsq.add(Personagens.apoio(laranja, atual, APOIO_Z[id] || -0.22) || braco("E", laranja, v(-0.21, -0.25, -0.05), v(-0.045, -0.085, -0.24)));
     } else if (cat === "curta") {
       bracos.add(braco("D", laranja, v(0.17, -0.27, 0.31), v(0.022, -0.085, 0.045)));
       maoEsq.add(braco("E", laranja, v(-0.2, -0.28, 0.22), v(-0.025, -0.11, 0.03)));
@@ -2625,10 +2710,14 @@ const Armas = (() => {
     const agora = a.def(), curta = agora.cat !== "longa", id = idAtual() || a.granada, info = DADOS_MODELOS.armas[id];
     const m = a.mira, v = Math.min(1, Math.hypot(Jogador.vel.x, Jogador.vel.z) / 5.4) * (Jogador.noChao ? 1 : 0) * (1 - 0.85 * m);
     const coice = Math.max(0, 1 - a.desdeTiro / (agora.auto ? 0.1 : 0.22)) * (agora.auto || !agora.cat || agora.cat === "faca" ? 1 : 2);
-    const qx = curta ? 0.15 : 0.17, qy = curta ? -0.165 : -0.19, qz = curta ? -0.5 : -0.56, miraY = info ? -(info.topo + 0.013) : -0.1;
+    // como no CS2: a arma fica perto da câmara, cortada pela borda, com o cano virado um pouco para o centro
+    const perto = agora.cat === "longa" || agora.cat === "curta";
+    const qx = agora.cat === "longa" ? 0.215 : agora.cat === "curta" ? 0.17 : curta ? 0.15 : 0.17,
+      qy = agora.cat === "longa" ? -0.215 : agora.cat === "curta" ? -0.165 : curta ? -0.165 : -0.19,
+      qz = agora.cat === "longa" ? ({ smg: -0.43, sniper: -0.42 }[id] || -0.37) : agora.cat === "curta" ? -0.41 : curta ? -0.5 : -0.56, miraY = info ? -(info.topo + 0.013) : -0.1;
     arma.position.set(qx * (1 - m) + Math.cos(Jogador.balanco) * 0.012 * v, qy * (1 - m) + miraY * m + Math.abs(Math.sin(Jogador.balanco)) * 0.012 * v + Math.sin(t * 1.6) * 0.002 * (1 - m), qz * (1 - m) + (curta ? -0.45 : -0.5) * m + coice * 0.045);
-    arma.rotation.set(coice * (curta ? 0.12 : 0.05), 0, 0);
-    maoEsq.position.set(-0.01 * m, -0.075 * m, 0);
+    arma.rotation.set(coice * (curta ? 0.12 : 0.05), perto ? 0.1 * (1 - m) : 0, 0);
+    maoEsq.position.set(0, 0, 0);
     const pente = atual && atual.userData.pente; if (pente) { pente.position.copy(pente.userData.base); pente.visible = true; }
     if (a.troca > 0) { const f = a.troca / 0.45; arma.position.y -= f * 0.22; arma.rotation.x -= f * 0.7; }
     if (a.carga > 0) { arma.position.z += a.carga * 0.14; arma.position.y += a.carga * 0.06; arma.rotation.x += a.carga * 0.5; }
