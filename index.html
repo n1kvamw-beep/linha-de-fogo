@@ -159,7 +159,7 @@ kbd { background: #0e131a; border: 1px solid #36465a; padding: 1px 7px; border-r
 #ponto { position: absolute; left: 50%; top: 50%; width: 4px; height: 4px; margin: -2px; border-radius: 50%; background: #ff3b30; box-shadow: 0 0 5px #ff3b30; opacity: 0; }
 #fps { position: absolute; left: 14px; top: 196px; font-size: 12px; color: #6dff9c; }
 .dano { position: absolute; font-weight: 700; font-size: 18px; transform: translate(-50%,-50%); }
-#placar { position: fixed; z-index: 15; left: 50%; top: 8%; transform: translateX(-50%); width: min(520px, 94vw); max-height: 88vh; overflow-y: auto; font-size: 13px; background: rgba(15,20,27,.94); border-top: 3px solid #ff8a2a; padding: 16px; }
+#placar { position: fixed; z-index: 15; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(520px, 94vw); max-height: 88vh; overflow-y: auto; font-size: 13px; background: rgba(15,20,27,.94); border-top: 3px solid #ff8a2a; padding: 16px; }
 
 /* ---- telemóvel ---- */
 body.toque { -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; overscroll-behavior: none; }
@@ -277,7 +277,7 @@ button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px s
   #config .painel > .botoes button, #loja .painel > .botoes button, #fim .painel > .botoes button { flex: 1; }
 
 
-  #placar { top: 4px; max-height: calc(100% - 8px); padding: 6px 12px; }
+  #placar { max-height: calc(100% - 8px); padding: 6px 12px; }
   #placar h2 { font-size: 13px; margin-bottom: 2px; }
   #placar td, #placar th, #fim td, #fim th { padding: 1px 4px; font-size: 11px; }
   #fim h2 { margin-bottom: 2px; }
