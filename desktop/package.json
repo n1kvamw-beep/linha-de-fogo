@@ -1,0 +1,31 @@
+{
+  "name": "linha-de-fogo",
+  "productName": "Linha de Fogo",
+  "version": "1.0.0",
+  "description": "Linha de Fogo para Windows",
+  "author": "n1kvamw-beep",
+  "main": "main.js",
+  "scripts": {
+    "preparar": "node -e \"const f=require('fs');f.copyFileSync('../index.html','index.html');f.copyFileSync('../icone-512.png','icone.png')\"",
+    "start": "npm run preparar && electron .",
+    "build": "npm run preparar && electron-builder --win --publish never"
+  },
+  "build": {
+    "appId": "com.n1kvamw.linhadefogo",
+    "files": [
+      "main.js",
+      "index.html"
+    ],
+    "win": {
+      "target": "portable",
+      "icon": "icone.png"
+    },
+    "portable": {
+      "artifactName": "LinhaDeFogo.exe"
+    }
+  },
+  "devDependencies": {
+    "electron": "^45.8.2",
+    "electron-builder": "^26.18.0"
+  }
+}
