@@ -4507,6 +4507,9 @@ const Jogo = (() => {
   });
   addEventListener("mouseup", e => { if (e.button === 0) J.gatilho = false; if (e.button === 2) J.mira = false; });
   addEventListener("contextmenu", e => e.preventDefault());
+  // Ctrl é a tecla de agachar: a roda e o + / - não podem fazer zoom à página (Ctrl+0 continua a repor o zoom)
+  addEventListener("wheel", e => { if (e.ctrlKey || e.metaKey) e.preventDefault(); }, { passive: false, capture: true });
+  addEventListener("keydown", e => { if ((e.ctrlKey || e.metaKey) && ["Equal", "Minus", "NumpadAdd", "NumpadSubtract"].includes(e.code)) e.preventDefault(); }, { capture: true });
   addEventListener("wheel", e => { if (J.estado === "jogo" && (!Partida.ativa || Partida.eu.vivo) && e.deltaY) Armas.rodar(Math.sign(e.deltaY)); }, { passive: true });
   addEventListener("mousemove", e => {
     ratoX = e.clientX;
