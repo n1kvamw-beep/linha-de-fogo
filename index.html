@@ -171,6 +171,23 @@ table.ligacoes td { vertical-align: middle; }
 table.ligacoes td:last-child { text-align: right; width: 45%; }
 table.ligacoes button { width: 100%; max-width: 190px; }
 .btApk { display: block; width: 100%; text-align: center; padding: 12px; background: #ff8a1f; color: #14100a; font-weight: 700; text-decoration: none; border-radius: 4px; }
+#menu #instalar .painel { display: block; margin: auto; width: min(720px, 100%); background: #151b23; border: 1px solid #2b3643; border-top: 4px solid #ff8a2a; padding: 14px 18px; overflow-y: auto; }
+.instOpcoes { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 10px; }
+.instOp { display: flex; flex-direction: column; border: 1px solid #2b3643; padding: 12px; }
+.instOp h3 { font-size: 16px; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 8px; }
+.instOp ul { flex: 1; padding-left: 18px; margin-bottom: 10px; font-size: 13px; line-height: 1.5; color: #c3cfdc; }
+.instOp p { min-height: 3.9em; margin-bottom: 8px; font-size: 12px; color: #8fa0b3; }
+@media (max-height: 500px) {
+  #menu #instalar .painel { padding: 6px 12px; }
+  #instalar h2 { margin-bottom: 4px; }
+  .instOp { padding: 6px 10px; }
+  .instOp h3 { font-size: 13px; margin-bottom: 4px; }
+  .instOp ul { font-size: 11px; line-height: 1.35; margin-bottom: 4px; }
+  .instOp p { font-size: 10px; margin: 0 0 4px; }
+  .instOp .btApk { padding: 7px; font-size: 13px; }
+  #instalar #instAjuda { margin: 0; }
+  #instalar .botoes { margin-top: 6px; }
+}
 body.comando .foco { outline: 3px solid #ffd23c; outline-offset: 2px; }
 #toque { position: fixed; inset: 0; z-index: 12; touch-action: none; }
 .tb { position: absolute; border-radius: 50%; background: rgba(20,28,38,.5); border: 2px solid rgba(255,255,255,.35); color: #fff; font: 700 10px sans-serif; letter-spacing: .5px; display: flex; align-items: center; justify-content: center; text-transform: uppercase; text-align: center; user-select: none; -webkit-user-select: none; }
@@ -534,8 +551,34 @@ body.toque #pausa .teclas { display: none; }
 </div>
 <div id="instalar" class="ecra oculto" style="z-index:40"><div class="painel">
   <h2>Instalar Linha de Fogo</h2>
-  <div id="instAndroid"><p class="sub">Descarrega a app, abre o ficheiro e, se o Android pedir, permite instalar desta origem.</p>
-    <div class="botoes"><a class="btApk" href="LinhaDeFogo.apk" download>Descarregar APK (Android)</a></div></div>
+  <div class="instOpcoes">
+    <div class="instOp">
+      <h3>Android (APK)</h3>
+      <ul>
+        <li>Android 7.0 ou superior</li>
+        <li>3 GB de RAM (recomendado)</li>
+        <li>Cerca de 3 MB de descarga</li>
+        <li>Android System WebView atualizado</li>
+        <li>Joga-se por toque, com o telemóvel deitado</li>
+        <li>Internet para multijogador e atualizações</li>
+      </ul>
+      <p>Abre o ficheiro e, se o Android pedir, permite instalar desta origem.</p>
+      <a class="btApk" href="LinhaDeFogo.apk" download>Descarregar APK</a>
+    </div>
+    <div class="instOp">
+      <h3>Windows (.exe)</h3>
+      <ul>
+        <li>Windows 10 ou 11, 64 bits</li>
+        <li>4 GB de RAM (recomendado)</li>
+        <li>Cerca de 110 MB de descarga</li>
+        <li>Placa gráfica com suporte WebGL</li>
+        <li>Teclado e rato</li>
+        <li>Internet para multijogador</li>
+      </ul>
+      <p>Não precisa de instalação. Se o Windows avisar, escolhe «Mais informações» e «Executar mesmo assim».</p>
+      <a class="btApk" href="https://github.com/n1kvamw-beep/linha-de-fogo/releases/latest/download/LinhaDeFogo.exe">Descarregar .exe</a>
+    </div>
+  </div>
   <p class="sub" id="instAjuda"></p>
   <div class="botoes"><button class="principal" id="instNav">Instalar pelo navegador</button><button id="instFechar">Voltar</button></div>
 </div></div>
@@ -546,13 +589,11 @@ body.toque #pausa .teclas { display: none; }
   const naApp = /; wv\)/.test(navigator.userAgent) || matchMedia("(display-mode: standalone), (display-mode: fullscreen) and (pointer: coarse)").matches || navigator.standalone;
   if (!location.protocol.startsWith("http") || naApp) return;
   let pedido = null;
-  const android = /Android/i.test(navigator.userAgent), ios = /iPhone|iPad|iPod/i.test(navigator.userAgent);
+  const ios = /iPhone|iPad|iPod/i.test(navigator.userAgent);
   if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
   const mostrar = () => {
-    $("instAndroid").classList.toggle("oculto", !android);
     $("instNav").classList.toggle("oculto", !pedido);
-    $("instAjuda").textContent = pedido ? "" : ios ? "No iPhone ou iPad: abre este site no Safari, toca no botão Partilhar (quadrado com seta), escolhe «Adicionar ao ecrã principal» e toca em «Adicionar». Depois abre o jogo pelo ícone, com o telemóvel deitado." :
-      android ? "" : "No computador: usa o ícone de instalar na barra de endereço do Chrome ou Edge.";
+    $("instAjuda").textContent = !pedido && ios ? "No iPhone ou iPad: abre este site no Safari, toca no botão Partilhar (quadrado com seta), escolhe «Adicionar ao ecrã principal» e toca em «Adicionar». Depois abre o jogo pelo ícone, com o telemóvel deitado." : "";
   };
   addEventListener("beforeinstallprompt", e => { e.preventDefault(); pedido = e; mostrar(); });
   addEventListener("appinstalled", () => { pedido = null; $("instalar").classList.add("oculto"); });

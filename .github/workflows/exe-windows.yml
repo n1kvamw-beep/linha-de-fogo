@@ -7,7 +7,7 @@ on:
     paths: [index.html, "desktop/**", .github/workflows/exe-windows.yml]
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   exe:
@@ -27,3 +27,10 @@ jobs:
           name: LinhaDeFogo-windows
           path: desktop/dist/LinhaDeFogo.exe
           if-no-files-found: error
+
+      # publica o .exe num lançamento público, para o botão "Instalar app" o descarregar
+      - name: Publicar o .exe
+        if: github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "exe-$env:GITHUB_RUN_NUMBER" dist/LinhaDeFogo.exe --title "Linha de Fogo para Windows ($env:GITHUB_RUN_NUMBER)" --notes "Versão para Windows 10/11 (64 bits)." --latest
