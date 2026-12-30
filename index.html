@@ -1107,8 +1107,8 @@ const Personagens = (() => {
   }
   // braços em primeira pessoa: recorta antebraço e mão do soldado, na pose de segurar a arma
   const recortes = {};
-  function recortar(nome, ladoNome, abraco) {
-    const chave = nome + ladoNome + (abraco ? "G" : ""); if (recortes[chave]) return recortes[chave];
+  function recortar(nome, ladoNome, abraco, punho) {
+    const chave = nome + ladoNome + (punho ? "F" : abraco ? "G" : ""); if (recortes[chave]) return recortes[chave];
     const fonte = prontos[nome], corpo = GLTF_EXTRA.clone(fonte.scene);
     corpo.updateMatrixWorld(true);
     // pose de base (braços abertos, palmas para baixo) e dedos fechados
@@ -1120,11 +1120,19 @@ const Personagens = (() => {
       const eixo = dedos.clone().sub(base).normalize().cross(new THREE.Vector3(0, -1, 0)).normalize(), ossos = [];
       corpo.traverse(o => { if (o.isBone && new RegExp(ladoNome + "Hand(Index|Middle|Ring|Pinky)[123]$").test(o.name)) ossos.push(o); });
       for (const o of ossos) {
-        const pai = o.parent.getWorldQuaternion(new THREE.Quaternion()), roda = new THREE.Quaternion().setFromAxisAngle(eixo, o.name.endsWith("1") ? (abraco ? 0.4 : 0.75) : (abraco ? 0.7 : 0.95));
+        const pai = o.parent.getWorldQuaternion(new THREE.Quaternion()), roda = new THREE.Quaternion().setFromAxisAngle(eixo, o.name.endsWith("1") ? (punho ? 1.3 : abraco ? 0.4 : 0.75) : (punho ? 1.4 : abraco ? 0.7 : 0.95));
         o.quaternion.premultiply(pai.clone().invert().multiply(roda).multiply(pai));
         o.updateMatrixWorld(true);
       }
     }
+    // punho fechado: o polegar também dobra, por cima do cabo
+    if (punho) [0.55, 0.45, 0.45].forEach((ang, i) => {
+      let o = null, seg = null; corpo.traverse(x => { if (!x.isBone) return; if (x.name.endsWith(ladoNome + "HandThumb" + (i + 1))) o = x; if (x.name.endsWith(ladoNome + "HandThumb" + (i + 2))) seg = x; });
+      if (!o || !seg) return;
+      const eixo = seg.getWorldPosition(new THREE.Vector3()).sub(o.getWorldPosition(new THREE.Vector3())).normalize().cross(new THREE.Vector3(0, -1, 0)).normalize();
+      const pai = o.parent.getWorldQuaternion(new THREE.Quaternion()), roda = new THREE.Quaternion().setFromAxisAngle(eixo, ang);
+      o.quaternion.premultiply(pai.clone().invert().multiply(roda).multiply(pai)); o.updateMatrixWorld(true);
+    });
     const doBraco = new RegExp(ladoNome + "(ForeArm|Hand)"), pecas = [], p = new THREE.Vector3();
     let cotovelo = null, pulso = null;
     corpo.traverse(o => {
@@ -1150,23 +1158,25 @@ const Personagens = (() => {
     });
     return (recortes[chave] = cotovelo && pulso && pecas.length ? { pecas, cotovelo, pulso, no: lugar(ladoNome + "HandMiddle1") } : null);
   }
-  function braco(lado, atacante, cotovelo, mao, raio) {
+  function braco(lado, atacante, cotovelo, mao, raio, punho) {
     const nome = atacante ? "terrorista" : "defensor"; if (!prontos[nome]) return null;
-    const r = recortar(nome, lado === "D" ? "Right" : "Left", !!raio); if (!r) return null;
+    const r = recortar(nome, lado === "D" ? "Right" : "Left", !!raio, punho); if (!r) return null;
     const g = new THREE.Group(), dentro = new THREE.Group();
     for (const x of r.pecas) { const m = new THREE.Mesh(x.geo, luva(x.material)); m.position.copy(r.cotovelo).negate(); dentro.add(m); }
     // alinha os dedos com a direção do braço e vira a palma para a arma
     const base = (frente, palma) => { const x = frente.clone().normalize(), y = palma.clone().addScaledVector(x, -palma.dot(x)).normalize(); return new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, y, x.clone().cross(y))); };
     const de = r.pulso.clone().sub(r.cotovelo), para = mao.clone().sub(cotovelo).normalize();
-    const palma = raio ? new THREE.Vector3(-0.75, 0.65, 0.1) : lado === "D" ? new THREE.Vector3(-1, 0.1, 0) : new THREE.Vector3(0.5, 0.85, 0);
+    const palma = punho ? new THREE.Vector3(-1, 0.2, 0.1) : raio ? new THREE.Vector3(-0.75, 0.65, 0.1) : lado === "D" ? new THREE.Vector3(-1, 0.1, 0) : new THREE.Vector3(0.5, 0.85, 0);
     g.quaternion.copy(base(para, palma).multiply(base(de, new THREE.Vector3(0, -1, 0)).invert()));
     const pulso = mao.clone().addScaledVector(para, -0.075).addScaledVector(palma.normalize(), -0.03);
     g.position.copy(pulso).addScaledVector(para, -de.length()); g.add(dentro);
     // raio > 0: centro e eixo de um cilindro pousado na palma, com os dedos à volta
     if (raio && r.no) {
       const centro = r.no.clone().sub(r.cotovelo).applyQuaternion(g.quaternion).add(g.position);
-      centro.addScaledVector(palma, raio + 0.01).addScaledVector(para, -0.012);
+      centro.addScaledVector(palma, raio + (punho ? 0.006 : 0.01)).addScaledVector(para, punho ? -0.024 : -0.012);
       const eixo = palma.clone().cross(para).normalize(); if (eixo.y < 0) eixo.negate();
+      // o cabo atravessa a palma na diagonal, com a lâmina inclinada para a frente
+      if (punho) eixo.multiplyScalar(0.6).addScaledVector(para, 0.8).add(new THREE.Vector3(-0.22, 0, 0)).normalize();
       g.userData.pega = { centro, eixo };
     }
     return g;
@@ -2529,7 +2539,7 @@ const Armas = (() => {
     const g = new THREE.Group(), m = Modelos.granada(a.granada, 0.75);
     m.rotation.y = -0.6; g.add(m); g.position.set(0.018, -0.035, -0.035); return g;
   }
-  const braco = (lado, laranja, cotovelo, mao, raio) => Personagens.braco(lado, laranja, cotovelo, mao, raio) || Modelos.braco(lado, laranja, cotovelo, mao);
+  const braco = (lado, laranja, cotovelo, mao, raio, punho) => Personagens.braco(lado, laranja, cotovelo, mao, raio, punho) || Modelos.braco(lado, laranja, cotovelo, mao);
   function montar() {
     const id = idAtual() || a.granada, cat = a.def().cat, v = (x, y, z) => new THREE.Vector3(x, y, z), laranja = equipaVista === "A";
     porta.clear(); bracos.clear(); maoEsq.clear();
@@ -2541,6 +2551,15 @@ const Armas = (() => {
     } else if (cat === "curta") {
       bracos.add(braco("D", laranja, v(0.17, -0.27, 0.31), v(0.022, -0.085, 0.045)));
       maoEsq.add(braco("E", laranja, v(-0.2, -0.28, 0.22), v(-0.025, -0.11, 0.03)));
+    } else if (cat === "faca") {
+      // punho fechado à volta do cabo (a lâmina aponta para -z e o cabo está centrado em z = 0,01)
+      const mao = braco("D", laranja, v(0.15, -0.21, 0.28), v(-0.01, -0.045, 0.01), 0.016, true), pega = mao.userData.pega;
+      bracos.add(mao);
+      if (pega) {
+        const z = pega.eixo.clone().negate(), y = v(0, 1, 0).addScaledVector(z, -z.y).normalize();
+        atual.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(y.clone().cross(z), y, z));
+        atual.position.copy(pega.centro).sub(v(0, 0.003, 0.01).applyQuaternion(atual.quaternion));
+      }
     } else {
       // a granada vai para onde a palma está; a de cabo agarra-se pelo cabo
       const cabo = a.granada === "flash", mao = braco("D", laranja, v(0.17, -0.245, 0.3), v(0.035, -0.055, 0.04), cabo ? 0.017 : 0.028), pega = mao.userData.pega;
