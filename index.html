@@ -2794,7 +2794,7 @@ const Granadas = (() => {
   }
   function ouvir(p, fn, alcance = 60) {
     const d = Math.hypot(p.x - camara.position.x, p.z - camara.position.z);
-    Som.em(Math.max(0.05, 1 - d / alcance), -Math.sin(Math.atan2(p.x - camara.position.x, p.z - camara.position.z) - camara.rotation.y), fn);
+    Som.em(Math.max(0.05, 1 - d / alcance), Math.sin(Math.atan2(p.x - camara.position.x, p.z - camara.position.z) - camara.rotation.y), fn);
   }
   const clarao = (p, cor, t, escala) => { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, color: cor, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })); s.position.copy(p); cena.add(s); efeitos.push({ s, t, total: t, escala }); };
   function rebentar(g) {
@@ -3211,7 +3211,7 @@ const Partida = (() => {
     // quanto mais longe, menos agudos; atrás de uma parede fica abafado e mais baixo
     const parede = d > 2 && !Nav.ve(ouv, ouv.y, p, p.y === undefined ? ouv.y : p.y + 1.2);
     const perto = 1 - d / alcance, corte = 1200 + 16800 * perto * perto;
-    Som.em(Math.pow(perto, 1.5) * (parede ? 0.55 : 1), -Math.sin(dir - frente), fn, parede ? Math.min(corte, 850) : corte);
+    Som.em(Math.pow(perto, 1.5) * (parede ? 0.55 : 1), Math.sin(dir - frente), fn, parede ? Math.min(corte, 850) : corte);
   }
   function ruido(origem, raio, autor) {
     if (P.modo === "cliente") { if (autor === P.eu && raio === 40) Rede.tiro(); return; }
