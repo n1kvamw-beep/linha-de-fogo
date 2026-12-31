@@ -3014,13 +3014,13 @@ const Partida = (() => {
     ...[-6, -3, 0, 3, 6].flatMap(x => [[x, Mapa.spawns.A.z + 0.8], [x, Mapa.spawns.B.z - 1]])
   ].map(p => Nav.ajustar(...p));
   // ponto longe dos outros vivos (sorteia entre os melhores)
-  function pontoLivre(quem) {
+  function pontoNascer(quem) {
     const outros = vivos().filter(a => a !== quem).map(pos);
     const l = pontosMapa().map(p => ({ p, d: Math.min(99, ...outros.map(o => dist(o, p))) })).sort((a, b) => b.d - a.d);
     return escolher(l.slice(0, 5)).p;
   }
   function nascerMata(a) {
-    const s = pontoLivre(a), yaw = Math.atan2(-s.x, -s.z);
+    const s = pontoNascer(a), yaw = Math.atan2(-s.x, -s.z);
     a.vida = 100; a.vivo = true; a.matador = null; a.protege = P.relogio + 1.5; a.n = (a.n || 0) + 1; a.nasceu = [r2(s.x), r2(s.z), r2(yaw)];
     if (a.remoto) {
       a.armadura = 100; a.capacete = true; a.pos.set(s.x, Mapa.altura(s.x, s.z), s.z); a.alvoPos.copy(a.pos); a.yaw = a.alvoYaw = yaw; a.altura = a.alvoAlt = 1.8; a.g.visible = true; a.g.rotation.x = 0; a.queda = 0; a.vel = 0; a.flashT = 0; return;
