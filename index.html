@@ -1268,7 +1268,8 @@ const Personagens = (() => {
 })();
 
 // ---------- MÓDULO: Mapas (Armazém, Cidade Deserta, Base Militar) ----------
-// Todos os mapas têm 50 x 64 m (x de -25 a 25, z de -32 a 32); A e B ficam em (-17,-14) e (17,-14).
+// Medina tem 90 x 114 m. Os outros são desenhados numa planta de 50 x 64 m (A e B em (-17,-14) e (17,-14))
+// e afastados K vezes: ficam com 85 x 109 m. Portas, caixotes e carros mantêm o tamanho.
 const Mapa = (() => {
   const colisores = [];   // caixas alinhadas aos eixos {min, max}
   const solidos = [];     // malhas que param balas
@@ -1284,7 +1285,8 @@ const Mapa = (() => {
     "###############", "#.............#", "#.............#", "#...#.....#...#", "##....#...##..#",
     "##.####..###..#", "##....#..###..#", "####..#..#....#", "#.....#......##", "#.####...###..#",
     "#.####...####.#", "#..###...###..#", "##............#", "######.....####", "###############"];
-  const CX = 3.8, CZ = 4.8;
+  const K = 1.7;
+  const CX = 3.8 * K, CZ = 4.8 * K;
   const px = c => (c - 7) * CX, pz = r => (r - 7) * CZ;
   const solida = (c, r) => GRELHA[r][c] === "#";
   const alturaDeserto = (() => {
@@ -1324,10 +1326,10 @@ const Mapa = (() => {
     const m = new THREE.Mesh(g, material); m.position.set(cx, 0, cz); add(m); return m;
   }
   function construirDeserto() {
-    const chaoRelevo = lencol(0, 0, 57, 72, 114, 144, M.chao, 0);
+    const chaoRelevo = lencol(0, 0, 57 * K, 72 * K, 150, 190, M.chao, 0);
     chaoRelevo.receiveShadow = true; solidos.push(chaoRelevo);
     const uv = chaoRelevo.geometry.attributes.uv;
-    for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * 19, uv.getY(i) * 24);
+    for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * 19 * K, uv.getY(i) * 24 * K);
 
     // edifícios: junta células seguidas da mesma linha com altura parecida
     const topo = (c, r) => Math.round((altura(px(c), pz(r)) + 4.4) * 2) / 2;
@@ -1835,8 +1837,8 @@ const Mapa = (() => {
   const LUZ = {
     medina: { fundo: 0xf0c49a, nevoeiro: [30, 240], hemi: [0xc4bcff, 0xb47652, 1.55], sol: [0xffc388, 3.0, 36, 30, 22] },
     deserto: { fundo: 0xe8b088, nevoeiro: [30, 260], hemi: [0xbcc4ff, 0xb08460, 1.75], sol: [0xffcc98, 2.7, -34, 28, 18] },
-    armazem: { fundo: 0x1a2640, nevoeiro: [28, 115], hemi: [0xb8d0f8, 0x6a5864, 2.35], sol: [0xb8d0ff, 1.7, 18, 40, 14], ceu: [[0, "#040815"], [0.38, "#111f42"], [0.5, "#33436a"], [1, "#0e121c"]] },
-    cidade: { fundo: 0xbdbcae, nevoeiro: [20, 165], hemi: [0xd8e2ea, 0x66665e, 1.9], sol: [0xefe8d2, 1.8, 30, 42, -16] },
+    armazem: { fundo: 0x1a2640, nevoeiro: [38, 175], hemi: [0xb8d0f8, 0x6a5864, 2.35], sol: [0xb8d0ff, 1.7, 18, 40, 14], ceu: [[0, "#040815"], [0.38, "#111f42"], [0.5, "#33436a"], [1, "#0e121c"]] },
+    cidade: { fundo: 0xbdbcae, nevoeiro: [30, 220], hemi: [0xd8e2ea, 0x66665e, 1.9], sol: [0xefe8d2, 1.8, 30, 42, -16] },
     base: { fundo: 0xc9d7e6, nevoeiro: [40, 250], hemi: [0xdcebff, 0x8c98ac, 1.55], sol: [0xfff0d8, 1.9, -26, 30, 20], ceu: [[0, "#4772a8"], [0.38, "#9fbcd8"], [0.5, "#dde7f0"], [1, "#c6d0da"]] }
   };
   function iluminar(id) {
@@ -1898,18 +1900,19 @@ const Mapa = (() => {
         else if (g.height === 2.6 && o.material === M.amarelo) forrar(o, "contentor_o");
         else if (o.material === M.caixa && g.width >= 0.8) vestir(o, "caixa", g.width, g.height, g.depth);
       }
-      for (const s of [-1, 1]) for (let z = -30; z <= 30; z += 8) {
-        L.por(B, peca3d("pilar"), s * 24.9, 0, z, Math.PI / 2);
-        if (z < 30) L.por(B, peca3d("conduta"), s * 24.72, 4.6, z + 4, Math.PI / 2);
+      const mx = meia.x, mz = meia.z, fim = mz - 2;
+      for (const s of [-1, 1]) for (let z = -fim; z <= fim; z += 8) {
+        L.por(B, peca3d("pilar"), s * (mx - 0.1), 0, z, Math.PI / 2);
+        if (z + 8 <= fim) L.por(B, peca3d("conduta"), s * (mx - 0.28), 4.6, z + 4, Math.PI / 2);
       }
-      for (let x = -22; x <= 22; x += 11) for (const s of [-1, 1]) L.por(B, peca3d("pilar"), x, 0, s * 31.9);
-      for (let z = -28; z <= 28; z += 8) L.por(B, peca3d("asna"), 0, 7.1, z);
-      for (const s of [-1, 1]) for (let z = -25; z <= 25; z += 10) if (vago(s * 24, z, 0.6)) L.por(B, peca3d("palete"), s * 24.1, 0, z, Math.PI / 2);
+      for (let x = -37.4; x <= 37.5; x += 11) for (const s of [-1, 1]) L.por(B, peca3d("pilar"), x, 0, s * (mz - 0.1));
+      for (let z = -28; z <= 28; z += 8) solta("asna", 0, 7.1, z * K).scale.x = K;
+      for (const s of [-1, 1]) for (let z = -mz + 7; z <= mz - 7; z += 10) if (vago(s * (mx - 1), z, 0.6)) L.por(B, peca3d("palete"), s * (mx - 0.9), 0, z, Math.PI / 2);
       L.fechar();
       // faixas de segurança pintadas no chão
       const tinta = new THREE.MeshLambertMaterial({ color: 0xd9a514 });
       for (const [x, z, l, p] of [[-8.3, 0, 0.14, 46], [8.3, 0, 0.14, 46], [-23.2, 0, 0.14, 60], [23.2, 0, 0.14, 60], [0, 23, 16.6, 0.14], [0, -24.6, 16.6, 0.14]]) {
-        const m = new THREE.Mesh(new THREE.PlaneGeometry(l, p), tinta); m.rotation.x = -Math.PI / 2; m.position.set(x, 0.012, z); m.receiveShadow = true; add(m);
+        const m = new THREE.Mesh(new THREE.PlaneGeometry(l < 1 ? l : l * K, p < 1 ? p : p * K), tinta); m.rotation.x = -Math.PI / 2; m.position.set(x * K, 0.012, z * K); m.receiveShadow = true; add(m);
       }
       // estrelas vistas pela cobertura aberta
       const e = new Float32Array(900);
@@ -1955,10 +1958,10 @@ const Mapa = (() => {
     deserto() {
       const L = lote(), B = materialBlender(); semente = 57;
       disco(0xcc9a66, -0.08);
-      solta("desfiladeiro", 0, -0.2, 0, 0, 1, false);
-      for (const [x, z, e] of [[-38, -30, 1.5], [40, -12, 1.2], [-40, 18, 1.0], [36, 36, 1.4], [8, -46, 1.7], [-14, 47, 1.1]]) solta("pinaculo", x, -0.4, z, sorte() * 6, e);
+      solta("desfiladeiro", 0, -0.2, 0, 0, 1, false).scale.set(K, 1.2, K);
+      for (const [x, z, e] of [[-38, -30, 1.5], [40, -12, 1.2], [-40, 18, 1.0], [36, 36, 1.4], [8, -46, 1.7], [-14, 47, 1.1]]) solta("pinaculo", x * K, -0.4, z * K, sorte() * 6, e);
       for (let i = 0; i < 90; i++) {   // pedras, catos e árvores secas à volta
-        const x = entre(-46, 46), z = entre(-52, 52); if (Math.abs(x) < 29 && Math.abs(z) < 37) continue;
+        const x = entre(-46, 46) * K, z = entre(-52, 52) * K; if (Math.abs(x) < 29 * K && Math.abs(z) < 37 * K) continue;
         const r = sorte(); if (r < 0.55) L.por(B, peca3d("rocha" + (i % 3)), x, -0.2, z, sorte() * 6, 0, entre(1, 3.4));
         else L.por(B, peca3d(r < 0.83 ? "cato" : "arvore"), x, -0.1, z, sorte() * 6, 0, entre(0.9, 1.7));
       }
@@ -1982,13 +1985,13 @@ const Mapa = (() => {
       const L = lote(), B = materialBlender(); semente = 73;
       disco(0x55574f, -0.06);
       // prédios altos em ruínas a toda a volta
-      for (let i = 0; i < 34; i++) {
-        const an = i / 34 * 6.283 + entre(-0.05, 0.05), c = Math.cos(an), sn = Math.sin(an), k = 1 / Math.max(Math.abs(c) / 36, Math.abs(sn) / 43), d = k + entre(0, 12);
+      for (let i = 0; i < 48; i++) {
+        const an = i / 48 * 6.283 + entre(-0.05, 0.05), c = Math.cos(an), sn = Math.sin(an), k = 1 / Math.max(Math.abs(c) / (meia.x + 11), Math.abs(sn) / (meia.z + 11)), d = k + entre(0, 12);
         L.por(B, peca3d("predio_" + "abc"[i % 3]), c * d, 0, sn * d, Math.floor(sorte() * 4) * Math.PI / 2 + entre(-0.1, 0.1), 0, entre(0.75, 1.15));
         if (i % 3 === 0) L.por(B, peca3d("predio_" + "abc"[(i + 1) % 3]), c * (d + 22), 0, sn * (d + 22), 0, 0, entre(1.1, 1.6));
         if (i % 9 === 4) L.por(B, peca3d("deposito"), c * (k - 7), 6, sn * (k - 7));
       }
-      for (const s of [-1, 1]) for (let z = -24; z <= 24; z += 16) L.por(B, peca3d("candeeiro"), s * 24.6, 0, z, s > 0 ? Math.PI : 0);
+      for (const s of [-1, 1]) for (let z = -48; z <= 48; z += 16) L.por(B, peca3d("candeeiro"), s * (meia.x - 0.4), 0, z, s > 0 ? Math.PI : 0);
       for (const m of paredoes()) {   // entulho ao pé das paredes
         const { width: l, depth: p } = m.geometry.parameters;
         for (const [nx, nz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
@@ -2001,18 +2004,18 @@ const Mapa = (() => {
       // estrada: traço amarelo ao meio e passadeiras
       const amarelo = new THREE.MeshLambertMaterial({ color: 0xc9a23a }), branco = new THREE.MeshLambertMaterial({ color: 0xbfc1bd });
       const risco = (x, z, l, p, mt) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(l, p), mt); m.rotation.x = -Math.PI / 2; m.position.set(x, 0.012, z); m.receiveShadow = true; add(m); };
-      for (let z = -30; z <= 30; z += 3) if (z < -7 || z > 3) risco(0, z, 0.18, 1.5, amarelo);
-      for (const z of [-9, 5, 27]) for (let x = -3.6; x <= 3.6; x += 0.9) risco(x, z, 0.45, 2.2, branco);
+      for (let z = -51; z <= 51; z += 3) if (z < -7 * K || z > 3 * K) risco(0, z, 0.18, 1.5, amarelo);
+      for (const z of [-9 * K, 5 * K, 27 * K]) for (let x = -3.6; x <= 3.6; x += 0.9) risco(x, z, 0.45, 2.2, branco);
     },
     base() {
       const L = lote(), B = materialBlender(); semente = 91;
       disco(0xd3deea, -0.06);
-      solta("montanhas", 0, -0.3, 0, 0, 1, false);
-      for (let i = 0; i < 260; i++) {   // floresta de pinheiros
-        const x = entre(-58, 58), z = entre(-64, 64); if (Math.abs(x) < 29 && Math.abs(z) < 36) continue;
+      solta("montanhas", 0, -0.3, 0, 0, 1, false).scale.set(K, 1.2, K);
+      for (let i = 0; i < 520; i++) {   // floresta de pinheiros
+        const x = entre(-80, 80), z = entre(-92, 92); if (Math.abs(x) < meia.x + 4 && Math.abs(z) < meia.z + 4) continue;
         L.por(B, peca3d("pinheiro"), x, -0.1, z, sorte() * 6, 0, entre(1.1, 2.4));
       }
-      solta("radar", 31, 0, -20, -0.6, 1.3); solta("radar", -32, 0, 30, 2.3, 1.1);
+      solta("radar", meia.x + 6, 0, -34, -0.6, 1.3); solta("radar", -meia.x - 7, 0, 51, 2.3, 1.1);
       for (const o of objetos.slice()) {
         const g = o.geometry && o.geometry.parameters; if (!g) continue;
         if (o.material === M.saco) forrar(o, "hesco");
@@ -2027,11 +2030,11 @@ const Mapa = (() => {
         const n = new THREE.Mesh(new THREE.BoxGeometry(g.width + 0.06, 0.07, g.depth + 0.06), neve); n.position.set(m.position.x, topo + 0.035, m.position.z); n.receiveShadow = true; add(n);
       }
       for (const s of [-1, 1]) {
-        for (let z = -29; z <= 29; z += 4.2) if (vago(s * 24.6, z, 0.35)) L.por(B, peca3d("neve"), s * 24.95, 0, z, Math.PI / 2 + entre(-0.1, 0.1), 0, entre(0.8, 1.15));
-        for (let x = -22; x <= 22; x += 4.2) if (vago(x, s * 31.6, 0.35)) L.por(B, peca3d("neve"), x, 0, s * 31.95, entre(-0.1, 0.1), 0, entre(0.8, 1.15));
+        for (let z = -meia.z + 3; z <= meia.z - 3; z += 4.2) if (vago(s * (meia.x - 0.4), z, 0.35)) L.por(B, peca3d("neve"), s * (meia.x - 0.05), 0, z, Math.PI / 2 + entre(-0.1, 0.1), 0, entre(0.8, 1.15));
+        for (let x = -meia.x + 3; x <= meia.x - 3; x += 4.2) if (vago(x, s * (meia.z - 0.4), 0.35)) L.por(B, peca3d("neve"), x, 0, s * (meia.z - 0.05), entre(-0.1, 0.1), 0, entre(0.8, 1.15));
       }
       L.fechar();
-      queda(1100, 36, 14, 0xffffff, 0.07, 1.1);
+      queda(2200, 36 * K, 14, 0xffffff, 0.07, 1.1);
     }
   };
 
@@ -2046,16 +2049,57 @@ const Mapa = (() => {
     if (!opc.decor) { colisores.push({ min: new THREE.Vector3(x - l / 2, y, z - p / 2), max: new THREE.Vector3(x + l / 2, y + a, z + p / 2) }); solidos.push(m); }
     return m;
   }
-  const parede = (x1, z1, x2, z2, h = 4.5, m = M.parede) => bloco((x1 + x2) / 2, 0, (z1 + z2) / 2, Math.abs(x2 - x1) || 0.6, h, Math.abs(z2 - z1) || 0.6, m);
-  const caixote = (x, z, t = 1.4, y = 0) => bloco(x, y, z, t, t, t, M.caixa, { inteira: true });
-  const baixo = (x, z) => bloco(x, 0, z, 0.9, 0.9, 0.9, M.caixa, { inteira: true });
-  const contentor = (x, z, l, p, m) => bloco(x, 0, z, l, 2.6, p, m);
-  const sacos = (x, z, l, horiz = true) => bloco(x, 0, z, horiz ? l : 0.8, 1.0, horiz ? 0.8 : l, M.saco);
-  const muro = (x, z, l, horiz = true, h = 1.2) => bloco(x, 0, z, horiz ? l : 0.5, h, horiz ? 0.5 : l, M.parede);
+  // esc afasta a planta; as peças soltas ficam em espera para os grupos (caixotes empilhados, etc.) se moverem juntos
+  let esc = 1, soltas = null;
+  const peca = (x, z, por) => soltas ? soltas.push({ x, z, por }) : por(x, z);
+  function assentar() {
+    const lista = soltas || []; soltas = null;
+    const pai = lista.map((_, i) => i), raiz = i => pai[i] === i ? i : (pai[i] = raiz(pai[i]));
+    lista.forEach((a, i) => lista.forEach((b, j) => { if (j > i && Math.hypot(a.x - b.x, a.z - b.z) <= 2.3) pai[raiz(j)] = raiz(i); }));
+    const grupos = {};
+    lista.forEach((a, i) => (grupos[raiz(i)] = grupos[raiz(i)] || []).push(a));
+    for (const g of Object.values(grupos)) {
+      const cx = g.reduce((t, a) => t + a.x, 0) / g.length, cz = g.reduce((t, a) => t + a.z, 0) / g.length;
+      for (const a of g) a.por(a.x + cx * (esc - 1), a.z + cz * (esc - 1));
+    }
+  }
+  const parede = (x1, z1, x2, z2, h = 4.5, m = M.parede) => bloco((x1 + x2) / 2 * esc, 0, (z1 + z2) / 2 * esc, Math.abs(x2 - x1) * esc || 0.6, h, Math.abs(z2 - z1) * esc || 0.6, m);
+  const caixote = (x, z, t = 1.4, y = 0) => peca(x, z, (x, z) => bloco(x, y, z, t, t, t, M.caixa, { inteira: true }));
+  const baixo = (x, z) => peca(x, z, (x, z) => bloco(x, 0, z, 0.9, 0.9, 0.9, M.caixa, { inteira: true }));
+  const contentor = (x, z, l, p, m) => peca(x, z, (x, z) => bloco(x, 0, z, l, 2.6, p, m));
+  const sacos = (x, z, l, horiz = true) => peca(x, z, (x, z) => bloco(x, 0, z, horiz ? l : 0.8, 1.0, horiz ? 0.8 : l, M.saco));
+  const muro = (x, z, l, horiz = true, h = 1.2) => peca(x, z, (x, z) => bloco(x, 0, z, horiz ? l : 0.5, h, horiz ? 0.5 : l, M.parede));
   function carro(x, z, horiz = true, m = M.vermelho) {
-    bloco(x, 0, z, horiz ? 4.4 : 1.9, 1.05, horiz ? 1.9 : 4.4, m);
-    bloco(x, 1.05, z, horiz ? 2.2 : 1.7, 0.7, horiz ? 1.7 : 2.2, M.metal);
-    if (SOL[atual]) detalharCarro(x, z, horiz, objetos[objetos.length - 2], objetos[objetos.length - 1], m);
+    peca(x, z, (x, z) => {
+      bloco(x, 0, z, horiz ? 4.4 : 1.9, 1.05, horiz ? 1.9 : 4.4, m);
+      bloco(x, 1.05, z, horiz ? 2.2 : 1.7, 0.7, horiz ? 1.7 : 2.2, M.metal);
+      if (SOL[atual]) detalharCarro(x, z, horiz, objetos[objetos.length - 2], objetos[objetos.length - 1], m);
+    });
+  }
+  // o mesmo bloco, afastado e esticado com a planta (bunker, vigas)
+  const blocoE = (x, y, z, l, a, p, m, opc) => bloco(x * esc, y, z * esc, l * esc, a, p * esc, m, opc);
+  // cobertura extra para os mapas aumentados não ficarem vazios: espelhada e sempre igual
+  function encher(crates) {
+    let n = 7;
+    const rnd = () => (n = (n * 16807) % 2147483647) / 2147483647;
+    const marcos = [[zonas.A.x, zonas.A.z, 6], [zonas.B.x, zonas.B.z, 6],
+      ...[...postos.A, ...postos.B, ...postos.M].map(([x, z]) => [x, z, 2.5]), ...alvos.map(([x, z]) => [x, z, 3]),
+      ...Object.values(rotas || {}).flatMap(r => [r.principal, r.flanco, ...r.meio]).map(([x, z]) => [x, z, 3])];
+    const livre = (x, z) => !(Math.abs(z) > spawns.A.z - 7 && Math.abs(x) < 11) &&
+      marcos.every(([u, v, r]) => Math.hypot(x - u, z - v) > r) &&
+      !colisores.some(c => x + 2.8 > c.min.x && x - 2.8 < c.max.x && z + 2.8 > c.min.z && z - 2.8 < c.max.z && c.max.y > altura(x, z) + 0.2);
+    const cx = (x, y, z, t) => bloco(x, y, z, t, t, t, M.caixa, { inteira: true });
+    for (let z = -meia.z + 8; z <= meia.z - 8; z += 8.5) for (let x = 4; x <= meia.x - 4; x += 8.5) {
+      const u = x + (rnd() - 0.5) * 4, v = z + (rnd() - 0.5) * 4, tipo = rnd();
+      for (const s of [-1, 1]) {
+        if (!livre(s * u, v)) continue;
+        const y = altura(s * u, v);
+        if (crates || tipo < 0.5) { bloco(s * u, y - 0.3, v, 1.15, 1.7, 1.15, M.caixa, { inteira: true }); if (tipo < 0.25) cx(s * u, y + 1.4, v, 0.85); }
+        else if (tipo < 0.65) { cx(s * u, y, v, 1.4); cx(s * (u + 1.45), y, v, 0.9); }
+        else if (tipo < 0.85) bloco(s * u, y, v, 3, 1.0, 0.8, M.saco);
+        else bloco(s * u, y, v, 4, 1.2, 0.5, M.parede);
+      }
+    }
   }
   function zonaBomba(letra, x, z, cor) {
     const c = document.createElement("canvas"); c.width = c.height = 256;
@@ -2084,6 +2128,9 @@ const Mapa = (() => {
   // prédio de 2 pisos: o piso de cima fica a 3 m, com parapeito; a escada fica encostada à parede oeste
   // (as portas oeste não podem ficar nos primeiros 5 m a contar da parede norte)
   function edificio(x0, z0, x1, z1, p = {}, m = M.parede) {
+    x0 *= esc; z0 *= esc; x1 *= esc; z1 *= esc;
+    const afasta = portas => (portas || []).map(([c, l]) => [c * esc, l]);
+    p = { N: afasta(p.N), S: afasta(p.S), O: afasta(p.O), E: afasta(p.E) };
     paredePortas("x", z0, x0, x1, 3, p.N, 0, m); paredePortas("x", z1, x0, x1, 3, p.S, 0, m);
     paredePortas("z", x0, z0, z1, 3, p.O, 0, m); paredePortas("z", x1, z0, z1, 3, p.E, 0, m);
     paredePortas("x", z0, x0, x1, 1.3, [], 3, m); paredePortas("x", z1, x0, x1, 1.3, [], 3, m);
@@ -2096,6 +2143,7 @@ const Mapa = (() => {
   }
   // torre de vigia: plataforma a 4 m; dir = lado da escada (-1 oeste, 1 este)
   function torre(x, z, dir) {
+    x *= esc; z *= esc;
     for (const [a, b] of [[-2.1, -2.1], [2.1, -2.1], [-2.1, 2.1], [2.1, 2.1]]) bloco(x + a, 0, z + b, 0.8, 3.7, 0.8, M.metal);
     bloco(x, 3.7, z, 5, 0.3, 5, M.metal);
     bloco(x - dir * 2.35, 4, z, 0.3, 1.1, 5, M.verde); bloco(x, 4, z - 2.35, 5, 1.1, 0.3, M.verde); bloco(x, 4, z + 2.35, 5, 1.1, 0.3, M.verde);
@@ -2105,7 +2153,7 @@ const Mapa = (() => {
     parede(-25.3, -32, -25.3, 32, h, m); parede(25.3, -32, 25.3, 32, h, m);
     parede(-25, -32.3, 25, -32.3, h, m); parede(-25, 32.3, 25, 32.3, h, m);
   };
-  const chao = () => bloco(0, -1, 0, 51, 1, 65, M.chao, { semSombra: true });
+  const chao = () => bloco(0, -1, 0, 51 * esc, 1, 65 * esc, M.chao, { semSombra: true });
 
   const DEF = {
     medina: {
@@ -2117,6 +2165,7 @@ const Mapa = (() => {
       construir() { construirMedina(); }
     },
     deserto: {
+      k: K,
       relevo: alturaDeserto,
       zonas: { A: { x: 19, z: -24 }, B: { x: -19, z: -24 } },
       postos: { A: [[15.2, -28.8], [22.8, -19.2], [15.2, -19.2], [11.4, -28.8]], B: [[-15.2, -28.8], [-22.8, -19.2], [-15.2, -19.2], [-11.4, -28.8]], M: [[0, -19.2], [3.8, -19.2], [0, -28.8], [3.8, -14.4]] },
@@ -2125,6 +2174,7 @@ const Mapa = (() => {
       construir() { construirDeserto(); }
     },
     armazem: {
+      k: K,
       zonas: { A: { x: -17, z: -14 }, B: { x: 17, z: -14 } },
       postos: { A: [[-20, -15], [-12, -19.5], [-17, -7], [-23, -3]], B: [[20, -16], [12, -20], [17, -6], [22, -1]], M: [[0, -12], [-5, -19], [5, -6], [0, -25]] },
       alvos: [[0, 18], [-2, -1, 2.5], [0, -18, 3], [-18, -15], [-15, -6, 2.5], [17, -15], [18, -6, 2, "z"], [-17, 9, 2.5], [17, 9, 2.5]],
@@ -2143,13 +2193,14 @@ const Mapa = (() => {
         contentor(-14, 25, 6, 2.4, M.azul); contentor(14, 25, 6, 2.4, M.amarelo); caixote(-4, 23); baixo(5, 23.5);
         contentor(-14, -27, 6, 2.4, M.amarelo); contentor(14, -27, 6, 2.4, M.vermelho); caixote(5, -26);
         for (let z = -28; z <= 28; z += 8) {
-          bloco(0, 7, z, 50, 0.35, 0.35, M.metal, { decor: true, semSombra: true });
-          for (const x of [-17, 0, 17]) { const l = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.12, 0.5), new THREE.MeshBasicMaterial({ color: 0xfff1c4 })); l.position.set(x, 6.9, z); add(l); }
+          bloco(0, 7, z * esc, 50 * esc, 0.35, 0.35, M.metal, { decor: true, semSombra: true });
+          for (const x of [-17, 0, 17]) { const l = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.12, 0.5), new THREE.MeshBasicMaterial({ color: 0xfff1c4 })); l.position.set(x * esc, 6.9, z * esc); add(l); }
         }
-        if (!Opcoes.v.desempenho) for (const [x, z, cor] of [[-17, -14, 0xff7a2c], [17, -14, 0x2fa8ff], [0, 6, 0xffb45a]]) { const l = new THREE.PointLight(cor, 55, 22, 1.7); l.position.set(x, 4.5, z); add(l); }
+        if (!Opcoes.v.desempenho) for (const [x, z, cor] of [[-17, -14, 0xff7a2c], [17, -14, 0x2fa8ff], [0, 6, 0xffb45a]]) { const l = new THREE.PointLight(cor, 130, 22 * esc, 1.7); l.position.set(x * esc, 4.5, z * esc); add(l); }
       }
     },
     cidade: {
+      k: K,
       zonas: { A: { x: -17, z: -14 }, B: { x: 17, z: -14 } },
       postos: { A: [[-20, -15], [-13, -19], [-18, -10], [-9, -12]], B: [[20, -15], [13, -19], [18, -10], [9, -12]], M: [[0, -12], [-8, -6], [8, -6], [0, -20]] },
       alvos: [[0, 18], [-8, 6, 2.5, "z"], [8, 6, 2.5, "z"], [0, -14, 3], [-17, -15], [17, -15], [-8, -14], [8, -14], [0, 8, 3]],
@@ -2174,15 +2225,16 @@ const Mapa = (() => {
       }
     },
     base: {
+      k: K,
       zonas: { A: { x: -17, z: -14 }, B: { x: 17, z: -14 } },
       postos: { A: [[-20, -14], [-13, -19], [-17, -9], [-12, -13]], B: [[18, -14], [14, -17], [20, -11], [15, -11]], M: [[0, -15], [-6, -15], [6, -15], [-8, 1]] },
       alvos: [[0, 18], [-14, 8, 2.5, "z"], [14, 8, 2.5, "z"], [0, 5, 3], [-17, -17], [17, -17], [0, -17, 3], [-17, 24], [17, 24]],
       construir() {
         chao(); perimetro(7, M.tijolo);
         // bunker central com dois túneis (x -6 e x 6); o telhado, a 3,4 m, tem escada pelo lado sul
-        bloco(-8.75, 0, -7, 2.5, 3.4, 10, M.tijolo); bloco(0, 0, -7, 9, 3.4, 10, M.tijolo); bloco(8.75, 0, -7, 2.5, 3.4, 10, M.tijolo);
-        bloco(-6, 2.6, -7, 3, 0.8, 10, M.tijolo); bloco(6, 2.6, -7, 3, 0.8, 10, M.tijolo);
-        for (let i = 0; i < 10; i++) bloco(0, 0, -2 + 0.25 + 0.5 * (9 - i), 3, 0.34 * (i + 1), 0.5, M.chao);
+        blocoE(-8.75, 0, -7, 2.5, 3.4, 10, M.tijolo); blocoE(0, 0, -7, 9, 3.4, 10, M.tijolo); blocoE(8.75, 0, -7, 2.5, 3.4, 10, M.tijolo);
+        blocoE(-6, 2.6, -7, 3, 0.8, 10, M.tijolo); blocoE(6, 2.6, -7, 3, 0.8, 10, M.tijolo);
+        for (let i = 0; i < 10; i++) blocoE(0, 0, -2 + 0.25 + 0.5 * (9 - i), 3, 0.34 * (i + 1), 0.5, M.chao);
         sacos(-3, -12.2, 3); sacos(3, -12.2, 3); sacos(-4, -1.8, 2, false);
         // ponto A: pátio a oeste
         contentor(-21.5, -19, 5, 2.4, M.verde); contentor(-12, -17.5, 2.4, 5, M.amarelo); caixote(-17, -9); baixo(-18.2, -9); carro(-14, -23, true, M.verde);
@@ -2238,15 +2290,24 @@ const Mapa = (() => {
   function carregar(id) {
     if (id === atual || !DEF[id]) return false;
     limpar(); atual = id; M = T[id](); if (SOL[id]) Object.assign(M, ambiente().mats);
-    Object.assign(meia, DEF[id].meia || { x: 25, z: 32 }); nomes = DEF[id].nomes || [];
-    spawns.A.z = DEF[id].spawnZ || 28; spawns.B.z = -spawns.A.z;
+    const k = DEF[id].k || 1;
+    Object.assign(meia, DEF[id].meia || { x: 25 * k, z: 32 * k }); nomes = DEF[id].nomes || [];
+    spawns.A.z = DEF[id].spawnZ || 28 * k; spawns.B.z = -spawns.A.z;
     // a área das sombras acompanha o tamanho do mapa
     Object.assign(sol.shadow.camera, { left: -meia.z - 8, right: meia.z + 8, top: meia.z + 8, bottom: -meia.z - 8, far: meia.z > 40 ? 160 : 100 }); sol.shadow.camera.updateProjectionMatrix();
     const d = DEF[id]; iluminar(id);
     relevo = d.relevo || null; rotas = d.rotas || null;
-    Object.assign(zonas, d.zonas); Object.assign(postos, d.postos); alvos.push(...d.alvos);
+    const af = ([x, z, ...resto]) => [x * k, z * k, ...resto];
+    for (const [n, z] of Object.entries(d.zonas)) zonas[n] = { x: z.x * k, z: z.z * k };
+    for (const [n, l] of Object.entries(d.postos)) postos[n] = l.map(af);
+    alvos.push(...d.alvos.map(af));
+    if (rotas && k !== 1) rotas = Object.fromEntries(Object.entries(rotas).map(([n, r]) => [n, { principal: af(r.principal), flanco: af(r.flanco), meio: r.meio.map(af) }]));
+    esc = k; soltas = k !== 1 ? [] : null;
     d.construir();
-    if (SOL[id]) fachadas(d.zonas);
+    assentar();
+    if (k !== 1) encher(!!relevo);
+    esc = 1;
+    if (SOL[id]) fachadas(zonas);
     DECORAR[id]();
     zonaBomba("A", zonas.A.x, zonas.A.z, "#ff7a3c"); zonaBomba("B", zonas.B.x, zonas.B.z, "#4aa8ff");
     if (Opcoes.v.desempenho) juntar();
